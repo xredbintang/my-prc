@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Real Physics PRC XVIII 2027 (PS4 + Capit Bawah Obstacle)</title>
+  <style>
+    :root {
+      --bg: #070b16;
+      --panel: #10172a;
+      --panel2: #17213b;
+      --border: #283862;
+      --accent: #f97316;
+      --cyan: #22d3ee;
+      --blue: #3b82f6;
+      --red: #ef4444;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .brand h1 { font-size: 1rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      background: var(--accent);
+      color: #090d16;
+      font-weight: 800;
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+    .ps4-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: var(--muted);
+    }
+    .ps4-pill.connected {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: var(--green);
+      color: #86efac;
+    }
+    .brand p { font-size: 0.73rem; color: var(--muted); margin-top: 2px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    select, button {
+      background: var(--panel2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover, select:hover { border-color: var(--cyan); }
+    button.primary { background: var(--accent); color: #090d16; border-color: var(--accent); }
+    button.active-cam { background: var(--cyan); color: #090d16; border-color: var(--cyan); }
+    button.claw-down { background: #0891b2; color: #fff; border-color: var(--cyan); }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+    .team-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .team-box.blue { border-left: 5px solid var(--blue); }
+    .team-box.red { border-right: 5px solid var(--red); flex-direction: row-reverse; text-align: right; }
+    .team-title { font-weight: 700; font-size: 0.9rem; }
+    .team-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .team-ai-thought { font-size: 0.72rem; color: var(--cyan); margin-top: 3px; font-style: italic; }
+    .team-box.red .team-ai-thought { color: #fca5a5; }
+    .score-num { font-size: 1.9rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .blue .score-num { color: #60a5fa; }
+    .red .score-num { color: #f87171; }
+
+    .clock-box {
+      background: var(--panel);
+      border: 2px solid var(--accent);
+      border-radius: 10px;
+      padding: 6px 18px;
+      text-align: center;
+      min-width: 175px;
+    }
+    .clock-status { font-size: 0.68rem; font-weight: 800; color: var(--cyan); text-transform: uppercase; }
+    .clock-time { font-size: 1.8rem; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.1; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 365px;
+      gap: 10px;
+      flex: 1;
+      min-height: 540px;
+    }
+    @media (max-width: 1080px) { .workspace { grid-template-columns: 1fr; } }
+
+    .viewport-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      position: relative;
+      overflow: hidden;
+      min-height: 520px;
+      display: flex;
+      flex-direction: column;
+    }
+    #glWrap { flex: 1; position: relative; width: 100%; height: 100%; min-height: 480px; }
+    .cam-bar {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      z-index: 10;
+    }
+    .cam-bar button {
+      background: rgba(16, 23, 42, 0.85);
+      backdrop-filter: blur(4px);
+      padding: 5px 9px;
+      font-size: 0.72rem;
+    }
+    .claw-hud {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 10;
+      background: rgba(16, 23, 42, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      backdrop-filter: blur(4px);
+    }
+    .claw-hud.down { border-color: var(--cyan); color: var(--cyan); }
+    .commentary-bar {
+      background: #0b1122;
+      border-top: 1px solid var(--border);
+      padding: 8px 12px;
+      font-size: 0.78rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .live-dot {
+      width: 9px; height: 9px; border-radius: 50%; background: var(--red);
+      box-shadow: 0 0 8px var(--red); flex-shrink: 0;
+    }
+
+    .sidebar { display: flex; flex-direction: column; gap: 10px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .card h3 {
+      font-size: 0.78rem;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ps4-widget {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #0b1122;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 6px;
+    }
+    .stick-circle {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 2px solid #334155; background: #0f172a;
+      position: relative; flex-shrink: 0;
+    }
+    .stick-knob {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--cyan); position: absolute;
+      left: 50%; top: 50%; transform: translate(-50%, -50%);
+    }
+    .ps4-map { font-size: 0.69rem; color: var(--muted); line-height: 1.45; }
+    .ps4-map b { color: #fff; }
+    .btn-pill {
+      display: inline-block; padding: 1px 5px; border-radius: 4px;
+      background: #1e293b; border: 1px solid #475569; font-size: 0.66rem;
+      margin: 1px; color: #cbd5e1;
+    }
+    .btn-pill.on { background: var(--accent); color: #090d16; border-color: var(--accent); font-weight: 800; }
+    .btn-pill.cyan-on { background: var(--cyan); color: #090d16; border-color: var(--cyan); font-weight: 800; }
+
+    .pad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 6px; }
+    .pad-grid button { padding: 7px 4px; font-size: 0.72rem; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+    .log-box { max-height: 185px; overflow-y: auto; font-size: 0.72rem; line-height: 1.4; }
+    .log-item {
+      padding: 4px 6px;
+      margin-bottom: 4px;
+      background: #0b1122;
+      border-left: 3px solid var(--border);
+      border-radius: 0 4px 4px 0;
+    }
+    .log-item.good { border-color: var(--green); }
+    .log-item.warn { border-color: var(--yellow); color: #fde68a; }
+    .log-item.bad { border-color: var(--red); color: #fecaca; }
+    .legend { font-size: 0.7rem; color: var(--muted); line-height: 1.5; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; }
+    a { color: var(--cyan); }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="brand">
+      <h1>
+        <span class="badge">PRC XVIII 2027 • 3D</span>
+        Simulasi Robot Transporter
+        <span id="ps4Pill" class="ps4-pill">🎮 Stik PS4: Tekan tombol di stik untuk hubungkan</span>
+      </h1>
+      <p>Tekan △ (Segitiga) / V untuk Arahkan Capit ke Bawah Khusus Obstacle • Tekan ✕ / Space untuk Capit</p>
+    </div>
+    <div class="controls">
+      <select id="phaseSelect">
+        <option value="penyisihan">Penyisihan (4m | 3 VC + 2 Peng | Max 80)</option>
+        <option value="16besar">16 Besar (4m | +1 Obs | Max 100)</option>
+        <option value="8besar" selected>8 Besar (5m | +2 Obs + 1 P.Atas | Max 140)</option>
+        <option value="semifinal">Upper Semi / LB 2-3 (5m | +2 P.Bawah | Max 150)</option>
+        <option value="final">Upper/Lower Final (5m | 4 VC + 3 Pri | Max 190)</option>
+        <option value="grandfinal">Grand Final (6m | 6 VC + 3 Pri | Max 230)</option>
+      </select>
+      <select id="playModeSelect">
+        <option value="demo" selected>🎬 Mode: Full Demo AI vs AI</option>
+        <option value="p1vsai">🎮 Mode: Anda (Biru) vs AI (Merah)</option>
+        <option value="pvp">👥 Mode: 2 Player Manual</option>
+      </select>
+      <select id="speedSelect">
+        <option value="1" selected>Speed 1× (Real-Time)</option>
+        <option value="2">Speed 2× (Cepat)</option>
+        <option value="3">Speed 3× (Kilat)</option>
+      </select>
+      <button id="btnSound">🔊 Suara: ON</button>
+      <button id="btnStart" class="primary">▶ Mulai Ulang</button>
+      <button id="btnPause">⏸ Jeda</button>
+    </div>
+  </div>
+
+  <div class="scoreboard">
+    <div class="team-box blue">
+      <div>
+        <div class="team-title">TIM BIRU <span id="blueTag" style="font-size:0.72rem;color:var(--cyan)">(AI Demo)</span></div>
+        <div class="team-sub" id="blueStats">VC: 0/3 | Peng: 0/2 | Obs: 0 | Pri: 0</div>
+        <div class="team-ai-thought" id="blueThought">Menunggu aba-aba wasit...</div>
+      </div>
+      <div class="score-num" id="blueScore">0</div>
+    </div>
+
+    <div class="clock-box">
+      <div class="clock-status" id="matchStatus">MEMUAT 3D...</div>
+      <div class="clock-time" id="timerDisplay">05:00</div>
+    </div>
+
+    <div class="team-box red">
+      <div>
+        <div class="team-title">TIM MERAH <span id="redTag" style="font-size:0.72rem;color:#fca5a5">(AI Demo)</span></div>
+        <div class="team-sub" id="redStats">VC: 0/3 | Peng: 0/2 | Obs: 0 | Pri: 0</div>
+        <div class="team-ai-thought" id="redThought">Menunggu aba-aba wasit...</div>
+      </div>
+      <div class="score-num" id="redScore">0</div>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <div class="viewport-card">
+      <div class="cam-bar">
+        <button class="active-cam" data-cam="broadcast">🎥 Broadcast 3D</button>
+        <button data-cam="iso">📐 Isometrik</button>
+        <button data-cam="blue">🔵 Follow Tim Biru</button>
+        <button data-cam="red">🔴 Follow Tim Merah</button>
+        <button data-cam="top">🦅 Top-Down</button>
+      </div>
+      <div id="clawHud" class="claw-hud">🦾 CAPIT: HADAP DEPAN (Rak/Cargo)</div>
+      <div id="glWrap"></div>
+      <div class="commentary-bar">
+        <span class="live-dot"></span>
+        <span id="commentaryText"><b>Komentator Lomba:</b> Untuk ambil <b>Obstacle (kotak biru-toska)</b>, tekan <b>△ (Segitiga)</b> dulu agar capit hadap ke bawah, lalu tekan <b>✕</b>!</span>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="card">
+        <h3><span>Kontrol Stik PS4 (DualShock 4)</span><span id="ps4SpeedTag" style="color:var(--green)">Normal</span></h3>
+        <div class="ps4-widget">
+          <div class="stick-circle"><div class="stick-knob" id="knobL"></div></div>
+          <div class="ps4-map">
+            <b>L-Stick:</b> Maju/Strafe • <b>R-Stick:</b> Putar • <b>R3:</b> Cam<br>
+            <span class="btn-pill" id="pillX">✕ Capit</span>
+            <span class="btn-pill" id="pillTr">△ Hadap Bawah</span>
+            <span class="btn-pill" id="pillR1">R1 Naik</span>
+            <span class="btn-pill" id="pillL1">L1 Turun</span><br>
+            <span class="btn-pill" id="pillL2">L2 Pelan</span>
+            <span class="btn-pill" id="pillR2">R2 Turbo</span>
+            <span class="btn-pill" id="pillSq">□ Retry</span>
+            <span class="btn-pill" id="pillCi">○ Finish</span>
+          </div>
+          <div class="stick-circle"><div class="stick-knob" id="knobR"></div></div>
+        </div>
+        <div class="pad-grid">
+          <button data-hold="rotL">↺ Putar (Q)</button>
+          <button data-hold="fwd">▲ Maju (W)</button>
+          <button data-hold="rotR">↻ Putar (E)</button>
+          <button data-hold="strafeL">◀ Strafe (A)</button>
+          <button data-hold="bwd">▼ Mundur (S)</button>
+          <button data-hold="strafeR">▶ Strafe (D)</button>
+        </div>
+        <div class="row2">
+          <button id="btnLiftUp">⬆ Lifter Naik (R)</button>
+          <button id="btnLiftDown">⬇ Lifter Turun (F)</button>
+        </div>
+        <div class="row2">
+          <button id="btnClawTilt">△ Capit: Depan (V)</button>
+          <button id="btnGrab" class="primary">✕ Ambil/Taruh (Space)</button>
+        </div>
+        <div class="row2">
+          <button id="btnRetry" style="background:#7f1d1d;border-color:#ef4444;">□ RETRY (X)</button>
+          <button id="btnFinish" style="background:#14532d;border-color:#22c55e;">○ Finish (C)</button>
+        </div>
+      </div>
+
+      <div class="card" style="flex:1;">
+        <h3><span>Log Wasit & Skor</span><span id="blueLifterBadge" style="color:var(--yellow)">Lifter: T1 | Muatan: 0/2</span></h3>
+        <div class="log-box" id="logBox"></div>
+      </div>
+
+      <div class="card">
+        <h3>Legenda & Twibbon PRC XVIII</h3>
+        <div class="legend">
+          <span class="dot" style="background:#a855f7"></span>Balok (WH1) •
+          <span class="dot" style="background:#10b981"></span>Kubus (WH2) •
+          <span class="dot" style="background:#dc2626"></span>Tabung (WH3)<br>
+          <span class="dot" style="background:#fb923c"></span>Penghalang •
+          <span class="dot" style="background:#06b6d4"></span>Obstacle (Wajib △ Capit Bawah!) •
+          <span class="dot" style="background:#facc15"></span>Priority<br>
+          🔗 Twibbon: <a href="https://drive.google.com/drive/folders/1Rir818rYBVnrnHEFxVsQ_NKrvBk6T5Qv" target="_blank" rel="noopener">Google Drive Panitia</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+  (() => {
+    if (typeof THREE === 'undefined') {
+      document.getElementById('glWrap').innerHTML =
+        '<div style="padding:30px;color:#fecaca;">Gagal memuat Three.js 3D dari CDN. Pastikan koneksi internet aktif lalu refresh halaman.</div>';
+      return;
+    }
+
+    let soundEnabled = true, audioCtx = null;
+    function playTone(freq, dur, type = 'sine', vol = 0.08) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + dur);
+      } catch (_) {}
+    }
+    document.getElementById('btnSound').onclick = (e) => {
+      soundEnabled = !soundEnabled;
+      e.target.textContent = soundEnabled ? '🔊 Suara: ON' : '🔇 Suara: OFF';
+    };
+
+    const ARENA_W = 8138, ARENA_H = 3017, M = 0.001;
+    const to3X = (x) => (x - ARENA_W / 2) * M;
+    const to3Z = (y) => (y - ARENA_H / 2) * M;
+
+    const PHASES = {
+      penyisihan: { name: 'Penyisihan', time: 240, vc: 3, peng: 2, obs: 0, priLow: 0, priHigh: 0, maxPts: 80 },
+      '16besar':  { name: '16 Besar', time: 240, vc: 3, peng: 2, obs: 1, priLow: 0, priHigh: 0, maxPts: 100 },
+      '8besar':   { name: '8 Besar', time: 300, vc: 3, peng: 2, obs: 2, priLow: 0, priHigh: 1, maxPts: 140 },
+      semifinal:  { name: 'Upper Semi / LB 2-3', time: 300, vc: 3, peng: 2, obs: 2, priLow: 2, priHigh: 0, maxPts: 150 },
+      final:      { name: 'Upper / Lower Final', time: 300, vc: 4, peng: 2, obs: 2, priLow: 2, priHigh: 1, maxPts: 190 },
+      grandfinal: { name: 'Grand Final', time: 360, vc: 6, peng: 2, obs: 2, priLow: 2, priHigh: 1, maxPts: 230 }
+    };
+
+    const mirrorPt = (x, y) => ({ x: ARENA_W - x, y: ARENA_H - y });
+    const mirrorRect = (r) => ({ ...r, x: ARENA_W - (r.x + r.w), y: ARENA_H - (r.y + r.h), targetAngle: normAngle(r.targetAngle + Math.PI) });
+    function normAngle(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
+    function pointInRect(px, py, r) { return px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h; }
+
+    const blueZonesBase = [
+      { type: 'start',   label: 'START',         x: 7638, y: 2517, w: 500, h: 500, hex: '#22c55e', targetAngle: -Math.PI/2 },
+      { type: 'finish',  label: 'FINISH',        x: 4120, y: 0,    w: 500, h: 500, hex: '#ef4444', targetAngle: -Math.PI/2 },
+      { type: 'wh2',     label: 'WAREHOUSE 2',   x: 6680, y: 2320, w: 918, h: 697, hex: '#f59e0b', targetAngle: Math.PI/2 },
+      { type: 'wh1',     label: 'WAREHOUSE 1',   x: 5300, y: 2320, w: 1340,h: 697, hex: '#f59e0b', targetAngle: Math.PI/2 },
+      { type: 'dz2',     label: 'DROP ZONE 2',   x: 6840, y: 1350, w: 1298,h: 700, hex: '#ec4899', targetAngle: 0 },
+      { type: 'dz1',     label: 'DROP ZONE 1',   x: 7360, y: 0,    w: 778, h: 650, hex: '#ec4899', targetAngle: -Math.PI/2 },
+      { type: 'wh3',     label: 'WAREHOUSE 3',   x: 6580, y: 0,    w: 740, h: 650, hex: '#f59e0b', targetAngle: -Math.PI/2 },
+      { type: 'veto',    label: 'ZONA VETO',     x: 5820, y: 0,    w: 720, h: 650, hex: '#38bdf8', targetAngle: -Math.PI/2 },
+      { type: 'dropobs', label: 'DROP OBSTACLE', x: 4640, y: 0,    w: 1140,h: 650, hex: '#84cc16', targetAngle: -Math.PI/2 }
+    ];
+
+    const neutralZone = { x: 3680, y: 850, w: 778, h: 1317 };
+    const speedBumps = [
+      { x: 4460, y: 860, w: 180, h: 680 },
+      { x: 3498, y: 1477, w: 180, h: 680 }
+    ];
+
+    const baseWalls = [
+      { x: 4039, y: 0,    w: 60, h: 850 },
+      { x: 4039, y: 2167, w: 60, h: 850 },
+      { x: 3969, y: 1140, w: 200, h: 737, isPillar: true },
+      { x: 5780, y: 0, w: 40, h: 520 },
+      { x: 6540, y: 0, w: 40, h: 520 },
+      { x: 7320, y: 0, w: 40, h: 520 },
+      { x: 6640, y: 2500, w: 40, h: 517 },
+      { x: 7598, y: 2500, w: 40, h: 517 },
+      { x: 5400, y: 1180, w: 850, h: 650, chamfer: 140 }
+    ];
+
+    const allWalls = [];
+    for (const w of baseWalls) {
+      allWalls.push({ ...w });
+      if (!w.isPillar && w.x > 4090) allWalls.push({ x: ARENA_W - (w.x + w.w), y: ARENA_H - (w.y + w.h), w: w.w, h: w.h, chamfer: w.chamfer });
+    }
+
+    function createTeamRacks(team) {
+      const base = [
+        { id: 'wh1',  x: 5820, y: 2880, w: 300, h: 120, facing: Math.PI/2 },
+        { id: 'wh2',  x: 6990, y: 2880, w: 300, h: 120, facing: Math.PI/2 },
+        { id: 'wh3',  x: 6800, y: 17,   w: 300, h: 120, facing: -Math.PI/2 },
+        { id: 'dz1',  x: 7600, y: 17,   w: 300, h: 120, facing: -Math.PI/2 },
+        { id: 'dz2',  x: 7980, y: 1550, w: 120, h: 300, facing: 0 },
+        { id: 'veto', x: 6030, y: 17,   w: 300, h: 120, facing: -Math.PI/2 }
+      ];
+      if (team === 'blue') return base;
+      return base.map(r => {
+        const m = mirrorRect({ ...r, targetAngle: r.facing });
+        return { id: r.id, x: m.x, y: m.y, w: m.w, h: m.h, facing: m.targetAngle };
+      });
+    }
+
+    const allRacks = [...createTeamRacks('blue'), ...createTeamRacks('red')];
+    const solidColliders = [...allWalls, ...allRacks];
+
+    const blueNodes = {
+      start:    { x: 7888, y: 2767, next: ['c_start'] },
+      c_start:  { x: 7888, y: 2165, next: ['start', 'c_wh2'] },
+      c_wh2:    { x: 7140, y: 2165, next: ['c_start', 'wh2', 'c_juncB'] },
+      wh2:      { x: 7140, y: 2560, next: ['c_wh2'] },
+      c_juncB:  { x: 6560, y: 2165, next: ['c_wh2', 'c_wh1', 'c_dz2'] },
+      c_wh1:    { x: 5970, y: 2165, next: ['c_juncB', 'wh1', 'c_obs1'] },
+      wh1:      { x: 5970, y: 2560, next: ['c_wh1'] },
+      c_obs1:   { x: 5250, y: 2165, next: ['c_wh1', 'c_westB'] },
+      c_westB:  { x: 4850, y: 2165, next: ['c_obs1', 'c_netIn'] },
+      c_netIn:  { x: 4850, y: 1508, next: ['c_westB', 'c_westT', 'netral'] },
+      netral:   { x: 4410, y: 1508, next: ['c_netIn'] },
+      c_westT:  { x: 4850, y: 850,  next: ['c_netIn', 'c_fin', 'c_dobs'] },
+      c_fin:    { x: 4370, y: 850,  next: ['c_westT', 'finish'] },
+      finish:   { x: 4370, y: 310,  next: ['c_fin'] },
+      c_dobs:   { x: 5210, y: 850,  next: ['c_westT', 'dropobs', 'c_veto'] },
+      dropobs:  { x: 5210, y: 440,  next: ['c_dobs'] },
+      c_veto:   { x: 6180, y: 850,  next: ['c_dobs', 'veto', 'c_juncT'] },
+      veto:     { x: 6180, y: 400,  next: ['c_veto'] },
+      c_juncT:  { x: 6560, y: 850,  next: ['c_veto', 'c_wh3', 'c_dz2'] },
+      c_dz2:    { x: 6560, y: 1700, next: ['c_juncB', 'c_juncT', 'dz2'] },
+      dz2:      { x: 7700, y: 1700, next: ['c_dz2'] },
+      c_wh3:    { x: 6950, y: 850,  next: ['c_juncT', 'wh3', 'c_dz1'] },
+      wh3:      { x: 6950, y: 400,  next: ['c_wh3'] },
+      c_dz1:    { x: 7750, y: 850,  next: ['c_wh3', 'dz1'] },
+      dz1:      { x: 7750, y: 400,  next: ['c_dz1'] }
+    };
+    const redNodes = {};
+    for (const [k, v] of Object.entries(blueNodes)) {
+      const m = mirrorPt(v.x, v.y);
+      redNodes[k] = { x: m.x, y: m.y, next: [...v.next] };
+    }
+
+    function findNearestNode(team, x, y) {
+      const nodes = team === 'blue' ? blueNodes : redNodes;
+      let best = null, bestD = Infinity;
+      for (const [k, v] of Object.entries(nodes)) {
+        const d = Math.hypot(v.x - x, v.y - y);
+        if (d < bestD) { bestD = d; best = k; }
+      }
+      return best;
+    }
+
+    function bfsPath(team, startNode, goalNode) {
+      const nodes = team === 'blue' ? blueNodes : redNodes;
+      if (startNode === goalNode) return [goalNode];
+      const q = [[startNode]], vis = new Set([startNode]);
+      while (q.length > 0) {
+        const path = q.shift(), curr = path[path.length - 1];
+        for (const nb of nodes[curr].next) {
+          if (nb === goalNode) return [...path, nb];
+          if (!vis.has(nb)) { vis.add(nb); q.push([...path, nb]); }
+        }
+      }
+      return [goalNode];
+    }
+
+    const wrap = document.getElementById('glWrap');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a1020);
+    scene.fog = new THREE.Fog(0x0a1020, 9, 20);
+
+    const camera = new THREE.PerspectiveCamera(45, wrap.clientWidth / wrap.clientHeight, 0.05, 40);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    wrap.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xdbeafe, 0.68));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+    dirLight.position.set(2.5, 6.5, 3.5);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048; dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.left = -5; dirLight.shadow.camera.right = 5;
+    dirLight.shadow.camera.top = 3; dirLight.shadow.camera.bottom = -3;
+    scene.add(dirLight);
+
+    const camOrder = ['broadcast', 'iso', 'blue', 'red', 'top'];
+    let camMode = 'broadcast', camYaw = 0.0, camPitch = 0.72, camDist = 6.8;
+    let camTarget = new THREE.Vector3(0, 0, 0);
+    let dragging = false, lastMX = 0, lastMY = 0;
+
+    renderer.domElement.addEventListener('mousedown', (e) => { dragging = true; lastMX = e.clientX; lastMY = e.clientY; });
+    window.addEventListener('mouseup', () => dragging = false);
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      camYaw -= (e.clientX - lastMX) * 0.006;
+      camPitch = Math.max(0.2, Math.min(1.52, camPitch + (e.clientY - lastMY) * 0.006));
+      lastMX = e.clientX; lastMY = e.clientY;
+    });
+    renderer.domElement.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      camDist = Math.max(1.5, Math.min(12, camDist + e.deltaY * 0.004));
+    }, { passive: false });
+
+    function setCameraMode(mode) {
+      camMode = mode;
+      document.querySelectorAll('[data-cam]').forEach(x => x.classList.toggle('active-cam', x.dataset.cam === mode));
+      if (mode === 'broadcast') { camYaw = 0; camPitch = 0.72; camDist = 6.8; }
+      if (mode === 'iso') { camYaw = 0.55; camPitch = 0.68; camDist = 7.4; }
+      if (mode === 'top') { camYaw = 0; camPitch = 1.50; camDist = 7.2; }
+      if (mode === 'blue' || mode === 'red') { camPitch = 0.55; camDist = 2.5; }
+    }
+    document.querySelectorAll('[data-cam]').forEach(b => { b.onclick = () => setCameraMode(b.dataset.cam); });
+
+    window.addEventListener('resize', () => {
+      const w = wrap.clientWidth, h = wrap.clientHeight;
+      camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+    });
+
+    function makeZoneTexture(label, bgHex, rotated = false) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = bgHex; g.globalAlpha = 0.34; g.fillRect(0, 0, 256, 256);
+      g.globalAlpha = 0.9; g.strokeStyle = bgHex; g.lineWidth = 8; g.strokeRect(4, 4, 248, 248);
+      g.save(); g.translate(128, 128); if (rotated) g.rotate(Math.PI);
+      g.fillStyle = '#ffffff'; g.font = 'bold 28px Segoe UI, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, 0, 0); g.restore();
+      return new THREE.CanvasTexture(c);
+    }
+
+    const arenaGroup = new THREE.Group();
+    scene.add(arenaGroup);
+
+    const floorMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(ARENA_W * M, 0.04, ARENA_H * M),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
+    );
+    floorMesh.position.y = -0.02; floorMesh.receiveShadow = true;
+    arenaGroup.add(floorMesh);
+
+    const gridHelper = new THREE.GridHelper(9, 18, 0x334155, 0x1e293b);
+    gridHelper.position.y = 0.001; arenaGroup.add(gridHelper);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.42, metalness: 0.12 });
+    const wallTopMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
+    const addWallBox = (cx, cz, w, d, mat = wallMat, h = 0.30, trim = true) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(cx, h / 2, cz); m.castShadow = true; m.receiveShadow = true;
+      arenaGroup.add(m);
+      if (trim) {
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.004, 0.012, d + 0.004), wallTopMat);
+        cap.position.set(cx, h + 0.006, cz); arenaGroup.add(cap);
+      }
+    };
+
+    addWallBox(0, -(ARENA_H/2)*M - 0.02, ARENA_W*M + 0.08, 0.04);
+    addWallBox(0,  (ARENA_H/2)*M + 0.02, ARENA_W*M + 0.08, 0.04);
+    addWallBox(-(ARENA_W/2)*M - 0.02, 0, 0.04, ARENA_H*M);
+    addWallBox( (ARENA_W/2)*M + 0.02, 0, 0.04, ARENA_H*M);
+
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 });
+    for (const w of allWalls) {
+      const cx = to3X(w.x + w.w / 2), cz = to3Z(w.y + w.h / 2);
+      if (w.isPillar) {
+        addWallBox(cx, cz, w.w * M, w.h * M, pillarMat, 0.12, false);
+        addWallBox(cx, cz, 0.14, 0.14, new THREE.MeshStandardMaterial({ color: 0xfacc15 }), 0.24, false);
+      } else if (w.chamfer) {
+        const shape = new THREE.Shape();
+        const hw = (w.w * M) / 2, hd = (w.h * M) / 2, ch = w.chamfer * M;
+        shape.moveTo(-hw + ch, -hd); shape.lineTo(hw - ch, -hd);
+        shape.lineTo(hw, -hd + ch); shape.lineTo(hw, hd - ch);
+        shape.lineTo(hw - ch, hd); shape.lineTo(-hw + ch, hd);
+        shape.lineTo(-hw, hd - ch); shape.lineTo(-hw, -hd + ch); shape.closePath();
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.30, bevelEnabled: false });
+        geo.rotateX(Math.PI / 2);
+        const mesh = new THREE.Mesh(geo, wallMat);
+        mesh.position.set(cx, 0.30, cz); mesh.castShadow = true; mesh.receiveShadow = true;
+        arenaGroup.add(mesh);
+      } else {
+        addWallBox(cx, cz, w.w * M, w.h * M, wallMat, 0.30);
+      }
+    }
+
+    const addZoneFloor = (x, y, w, h, hex, label, rotated = false) => {
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(w * M, h * M),
+        new THREE.MeshBasicMaterial({ map: makeZoneTexture(label, hex, rotated), transparent: true })
+      );
+      m.rotation.x = -Math.PI / 2; m.position.set(to3X(x + w / 2), 0.004, to3Z(y + h / 2));
+      arenaGroup.add(m);
+    };
+    addZoneFloor(neutralZone.x, neutralZone.y, neutralZone.w, neutralZone.h, '#facc15', 'ZONA NETRAL');
+    for (const z of blueZonesBase) {
+      addZoneFloor(z.x, z.y, z.w, z.h, z.hex, z.label, false);
+      const mz = mirrorRect(z); addZoneFloor(mz.x, mz.y, mz.w, mz.h, z.hex, z.label, true);
+    }
+
+    const dropFrameMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 });
+    [ { x: 5210, y: 240 }, mirrorPt(5210, 240) ].forEach(pt => addWallBox(to3X(pt.x), to3Z(pt.y), 0.14, 0.12, dropFrameMat, 0.028, false));
+
+    const bumpMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.6 });
+    for (const sb of speedBumps) {
+      for (let sy = sb.y + 40; sy < sb.y + sb.h; sy += 85) {
+        addWallBox(to3X(sb.x + sb.w / 2), to3Z(sy), sb.w * M, 0.018, bumpMat, 0.014, false);
+      }
+    }
+
+    const rackPostMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4 });
+    const rackShelfMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5 });
+    const palletMat = new THREE.MeshStandardMaterial({ color: 0xd6b588, roughness: 0.8 });
+    function build3DRack(r) {
+      const g = new THREE.Group();
+      const rw = r.w * M, rd = r.h * M, rh = 0.30;
+      g.position.set(to3X(r.x + r.w / 2), 0, to3Z(r.y + r.h / 2));
+      [[-rw/2+0.015,-rd/2+0.015],[rw/2-0.015,-rd/2+0.015],[-rw/2+0.015,rd/2-0.015],[rw/2-0.015,rd/2-0.015]].forEach(([px,pz]) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.026, rh, 0.026), rackPostMat);
+        post.position.set(px, rh/2, pz); post.castShadow = true; g.add(post);
+      });
+      [0.02, 0.13, 0.24].forEach(sy => {
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.014, rd), rackShelfMat);
+        shelf.position.set(0, sy, 0); shelf.castShadow = true; shelf.receiveShadow = true; g.add(shelf);
+        const pal = new THREE.Mesh(new THREE.BoxGeometry(Math.min(rw-0.04, 0.16), 0.016, Math.min(rd-0.02, 0.12)), palletMat);
+        pal.position.set(0, sy + 0.015, 0); pal.castShadow = true; g.add(pal);
+      });
+      arenaGroup.add(g);
+    }
+    allRacks.forEach(build3DRack);
+
+    // ===== ROBOT 3D DENGAN ENGSEL CAPIT (BISA MENUNDUK KE BAWAH!) =====
+    function createRobotMesh(team) {
+      const isBlue = team === 'blue';
+      const root = new THREE.Group();
+      const chassisGroup = new THREE.Group();
+      root.add(chassisGroup);
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.08, 0.23),
+        new THREE.MeshStandardMaterial({ color: isBlue ? 0x2563eb : 0xdc2626, roughness: 0.35, metalness: 0.25 })
+      );
+      body.position.y = 0.065; body.castShadow = true; chassisGroup.add(body);
+
+      const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.025, 0.25), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 }));
+      bumper.position.y = 0.032; chassisGroup.add(bumper);
+
+      const lcd = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.01, 0.06), new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x047857, emissiveIntensity: 0.8 }));
+      lcd.position.set(-0.02, 0.11, 0); chassisGroup.add(lcd);
+
+      const wheels = [];
+      const wMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+      const rMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3 });
+      [[0.10,-0.13],[0.10,0.13],[-0.10,-0.13],[-0.10,0.13]].forEach(([wx, wz]) => {
+        const wg = new THREE.Group(); wg.position.set(wx, 0.038, wz);
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.036, 16), wMat);
+        cyl.rotation.x = Math.PI / 2; cyl.castShadow = true; wg.add(cyl);
+        wg.add(new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.012, 0.04), rMat));
+        chassisGroup.add(wg); wheels.push(wg);
+      });
+
+      const mastMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.6, roughness: 0.3 });
+      [-0.045, 0.045].forEach(mz => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.34, 0.02), mastMat);
+        rail.position.set(0.145, 0.19, mz); rail.castShadow = true; chassisGroup.add(rail);
+      });
+
+      const carriage = new THREE.Group(); carriage.position.set(0.16, 0.04, 0);
+      const forkMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35 });
+      const servoMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, roughness: 0.3, metalness: 0.4 });
+
+      carriage.add(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.03, 0.14), forkMat));
+
+      // Pivot pergelangan capit (berputar ke bawah saat △ ditekan!)
+      const gripperPivot = new THREE.Group();
+      gripperPivot.position.set(0.015, 0, 0);
+      const servoJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 12), servoMat);
+      servoJoint.rotation.x = Math.PI / 2;
+      gripperPivot.add(servoJoint);
+
+      const leftFork = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.016, 0.022), forkMat);
+      leftFork.position.set(0.06, -0.006, -0.055);
+      const rightFork = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.016, 0.022), forkMat);
+      rightFork.position.set(0.06, -0.006, 0.055);
+      gripperPivot.add(leftFork, rightFork);
+
+      carriage.add(gripperPivot);
+      chassisGroup.add(carriage);
+
+      scene.add(root);
+      return { root, chassisGroup, wheels, carriage, gripperPivot, leftFork, rightFork };
+    }
+
+    let state = {
+      phase: '8besar', playMode: 'demo', speed: 1,
+      running: false, paused: false, countdown: 0, timeLeft: 300, elapsed: 0,
+      objects: [], zones: { blue: [], red: [] }, robots: {}, logs: []
+    };
+    const robotMeshes = { blue: createRobotMesh('blue'), red: createRobotMesh('red') };
+    const objMeshes = new Map();
+
+    function clearObjMeshes() { for (const m of objMeshes.values()) scene.remove(m); objMeshes.clear(); }
+
+    function create3DObjectMesh(o) {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: o.hex, roughness: 0.4 });
+      let body;
+      if (o.shape === 'balok') body = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.05, 0.07), mat);
+      else if (o.shape === 'tabung') body = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 16), mat);
+      else if (o.shape === 'obs') body = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), mat);
+      else body = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 0.055), mat);
+      body.position.y = o.shape === 'obs' ? 0.04 : 0.028; body.castShadow = true; g.add(body);
+      const marker = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.025, 0.025), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+      marker.position.set(o.shape === 'balok' ? 0.058 : 0.03, body.position.y, 0);
+      g.add(marker); scene.add(g); objMeshes.set(o.id, g);
+    }
+
+    function addLog(msg, type = 'normal') {
+      const mm = String(Math.floor(state.elapsed / 60)).padStart(2, '0');
+      const ss = String(Math.floor(state.elapsed % 60)).padStart(2, '0');
+      state.logs.unshift({ time: `${mm}:${ss}`, msg, type });
+      if (state.logs.length > 35) state.logs.pop();
+      document.getElementById('logBox').innerHTML = state.logs
+        .map(l => `<div class="log-item ${l.type}"><b>[${l.time}]</b> ${l.msg}</div>`).join('');
+    }
+    const setCommentary = (t) => { document.getElementById('commentaryText').innerHTML = `<b>Komentator Lomba:</b> ${t}`; };
+
+    function makeRobot(team) {
+      const isBlue = team === 'blue';
+      const st = isBlue ? { x: 7888, y: 2767 } : mirrorPt(7888, 2767);
+      return {
+        team, x: st.x, y: st.y, startX: st.x, startY: st.y,
+        angle: isBlue ? -Math.PI / 2 : Math.PI / 2,
+        startAngle: isBlue ? -Math.PI / 2 : Math.PI / 2,
+        radius: 165, vx: 0, vy: 0, omega: 0, wheelSpin: [0, 0, 0, 0],
+        lifterLevel: 1, lifterAnim: 1,
+        clawDown: false, clawAnim: 0, // <-- STATUS CAPIT HADAP BAWAH (△)
+        held: [], score: 0, retries: 0,
+        finished: false, finishTime: null, vcDone: 0, pengDone: 0, obsDone: 0, priDone: 0,
+        bumpCooldown: 0, wobble: 0,
+        ai: { task: null, path: [], idx: 0, wait: 0, thought: 'Siap di Start' }
+      };
+    }
+
+    function initObjects() {
+      clearObjMeshes();
+      const cfg = PHASES[state.phase];
+      const objs = []; let oid = 1;
+      const addTeam = (team) => {
+        const m = (x, y) => team === 'blue' ? { x, y } : mirrorPt(x, y);
+        const vcList = [
+          { shape: 'balok',  wh: 'wh1', x: 5970, y: 2920, tier: 1, hex: 0xa855f7, name: 'Balok (WH1)',   node: 'wh1', dz: 'dz2' },
+          { shape: 'kubus',  wh: 'wh2', x: 7140, y: 2920, tier: 1, hex: 0x10b981, name: 'Kubus (WH2)',   node: 'wh2', dz: 'dz2' },
+          { shape: 'tabung', wh: 'wh3', x: 6950, y: 80,   tier: 1, hex: 0xdc2626, name: 'Tabung (WH3)',  node: 'wh3', dz: 'dz1' },
+          { shape: 'kubus',  wh: 'wh1', x: 5880, y: 2920, tier: 2, hex: 0x10b981, name: 'Kubus 2 (WH1)', node: 'wh1', dz: 'dz2' },
+          { shape: 'balok',  wh: 'wh2', x: 7050, y: 2920, tier: 2, hex: 0xa855f7, name: 'Balok 2 (WH2)', node: 'wh2', dz: 'dz1' },
+          { shape: 'tabung', wh: 'wh3', x: 6860, y: 80,   tier: 3, hex: 0xdc2626, name: 'Tabung 2 (WH3)',node: 'wh3', dz: 'dz1' }
+        ];
+        for (let i = 0; i < cfg.vc; i++) {
+          const s = vcList[i], p = m(s.x, s.y);
+          objs.push({ id: `${team}_vc_${oid++}`, team, kind: 'variant', shape: s.shape, wh: s.wh, name: s.name, node: s.node, targetDz: s.dz, x: p.x, y: p.y, initX: p.x, initY: p.y, tier: s.tier, initTier: s.tier, hex: s.hex, pickedOnce: false, placed: false, forfeited: false, holder: null, pushedDist: 0, pushWarned: false });
+        }
+        const pengList = [
+          { wh: 'wh2', x: 7140, y: 2820, name: 'Penghalang WH2', node: 'wh2' },
+          { wh: 'wh3', x: 6950, y: 170,  name: 'Penghalang WH3', node: 'wh3' }
+        ];
+        for (let i = 0; i < cfg.peng; i++) {
+          const s = pengList[i], p = m(s.x, s.y);
+          objs.push({ id: `${team}_peng_${oid++}`, team, kind: 'penghalang', shape: 'kubus', wh: s.wh, name: s.name, node: s.node, x: p.x, y: p.y, initX: p.x, initY: p.y, tier: 1, initTier: 1, hex: 0xfb923c, pickedOnce: false, placed: false, forfeited: false, holder: null, pushedDist: 0, pushWarned: false });
+        }
+        const obsList = [
+          { x: 5340, y: 2290, name: 'Obstacle WH1', node: 'c_obs1' },
+          { x: 6690, y: 2290, name: 'Obstacle WH2', node: 'c_juncB' }
+        ];
+        for (let i = 0; i < cfg.obs; i++) {
+          const s = obsList[i], p = m(s.x, s.y);
+          objs.push({ id: `${team}_obs_${oid++}`, team, kind: 'obstacle', shape: 'obs', name: s.name, node: s.node, x: p.x, y: p.y, initX: p.x, initY: p.y, tier: 1, initTier: 1, hex: 0x06b6d4, pickedOnce: false, placed: false, forfeited: false, holder: null, pushedDist: 0, pushWarned: false });
+        }
+      };
+      addTeam('blue'); addTeam('red');
+
+      for (let i = 0; i < cfg.priLow; i++) {
+        const py = i === 0 ? 1260 : 1750;
+        objs.push({ id: `pri_low_${oid++}`, team: 'neutral', kind: 'priority_low', shape: 'priority', name: `Priority Bawah #${i+1}`, node: 'netral', x: 4069, y: py, initX: 4069, initY: py, tier: 1, initTier: 1, hex: 0xfacc15, pickedOnce: false, placed: false, forfeited: false, holder: null, owner: null, pushedDist: 0, pushWarned: false });
+      }
+      for (let i = 0; i < cfg.priHigh; i++) {
+        objs.push({ id: `pri_high_${oid++}`, team: 'neutral', kind: 'priority_high', shape: 'priority', name: 'Priority Atas', node: 'netral', x: 4069, y: 1508, initX: 4069, initY: 1508, tier: 3, initTier: 3, hex: 0xfde047, pickedOnce: false, placed: false, forfeited: false, holder: null, owner: null, pushedDist: 0, pushWarned: false });
+      }
+      state.objects = objs; objs.forEach(create3DObjectMesh);
+    }
+
+    function startMatch() {
+      state.phase = document.getElementById('phaseSelect').value;
+      state.playMode = document.getElementById('playModeSelect').value;
+      state.speed = Number(document.getElementById('speedSelect').value);
+      const cfg = PHASES[state.phase];
+      state.running = false; state.paused = false; state.countdown = 2.0;
+      state.timeLeft = cfg.time; state.elapsed = 0;
+      state.zones.blue = blueZonesBase.map(z => ({ ...z }));
+      state.zones.red = blueZonesBase.map(z => mirrorRect(z));
+      state.robots = { blue: makeRobot('blue'), red: makeRobot('red') };
+      state.logs = []; initObjects();
+      document.getElementById('blueTag').textContent = state.playMode === 'demo' ? '(AI Demo)' : '(Anda / PS4)';
+      document.getElementById('redTag').textContent = state.playMode === 'pvp' ? '(P2 Manual)' : '(AI Bot)';
+      addLog(`Babak <b>${cfg.name}</b> dimulai. Tekan △ untuk menukikkan capit ke bawah saat ambil Obstacle!`, 'good');
+      setCommentary(`Babak ${cfg.name} siap! Untuk mengambil <b>Obstacle</b>, tekan <b>△ (Segitiga)</b> agar capit menghadap ke bawah, lalu tekan <b>✕</b>.`);
+    }
+
+    const isMandatoryDone = (r) => r.vcDone >= PHASES[state.phase].vc && r.pengDone >= PHASES[state.phase].peng;
+
+    function rumblePS4(ms = 80, weak = 0.35, strong = 0.25) {
+      try {
+        const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+        for (const gp of gps) {
+          if (gp && gp.vibrationActuator) {
+            gp.vibrationActuator.playEffect('dual-rumble', { startDelay: 0, duration: ms, weakMagnitude: weak, strongMagnitude: strong });
+            break;
+          }
+        }
+      } catch (_) {}
+    }
+
+    function toggleClawTilt(robot) {
+      if (!state.running || state.paused || robot.finished) return;
+      robot.clawDown = !robot.clawDown;
+      playTone(robot.clawDown ? 290 : 440, 0.07, 'triangle', 0.08);
+      if (robot.team === 'blue') rumblePS4(45, 0.3, 0.15);
+    }
+
+    function handleGrabOrPlace(robot) {
+      if (!state.running || state.paused || robot.finished) return;
+      const fx = robot.x + Math.cos(robot.angle) * 250;
+      const fy = robot.y + Math.sin(robot.angle) * 250;
+      const myZones = state.zones[robot.team];
+      const label = robot.team === 'blue' ? 'Tim Biru' : 'Tim Merah';
+
+      const dropZone = myZones.find(z => ['dz1','dz2','dropobs','veto'].includes(z.type) && pointInRect(fx, fy, z));
+      const inOwnWh = myZones.find(z => ['wh1','wh2','wh3'].includes(z.type) && pointInRect(fx, fy, z));
+      const hasPeng = robot.held.some(o => o.kind === 'penghalang');
+
+      if (robot.held.length > 0 && (dropZone || (inOwnWh && hasPeng) || robot.held.length >= 2)) {
+        placeObject(robot, fx, fy);
+        return;
+      }
+
+      let best = null, bestD = 260;
+      for (const o of state.objects) {
+        if (o.holder || o.placed || o.forfeited) continue;
+        if (o.team !== 'neutral' && o.team !== robot.team) continue;
+        if (o.team === 'neutral' && o.owner && o.owner !== robot.team) continue;
+        const d = Math.hypot(o.x - fx, o.y - fy);
+        if (d < bestD) { bestD = d; best = o; }
+      }
+
+      if (best && robot.held.length < 2) {
+        // ===== ATURAN CAPIT HADAP BAWAH KHUSUS OBSTACLE (TOMBOL △) =====
+        if (best.kind === 'obstacle' && !robot.clawDown) {
+          playTone(190, 0.15, 'sawtooth', 0.09);
+          if (robot.team === 'blue') {
+            rumblePS4(120, 0.5, 0.3);
+            addLog(`⚠️ Capit masih HADAP DEPAN! Tekan <b>△ (Segitiga)</b> dulu untuk menukikkan capit ke bawah sebelum ambil ${best.name}!`, 'warn');
+            setCommentary(`Tekan <b>△ (Segitiga)</b> dulu supaya capit hadap ke bawah, baru tekan <b>✕</b> untuk angkat ${best.name}!`);
+          }
+          return;
+        }
+        if (best.kind !== 'obstacle' && robot.clawDown) {
+          playTone(190, 0.15, 'sawtooth', 0.09);
+          if (robot.team === 'blue') {
+            rumblePS4(120, 0.5, 0.3);
+            addLog(`⚠️ Capit sedang HADAP BAWAH (mode Obstacle)! Tekan <b>△ (Segitiga)</b> untuk hadapkan ke depan sebelum ambil ${best.name}!`, 'warn');
+            setCommentary(`Capit masih menghadap ke bawah! Tekan <b>△ (Segitiga)</b> agar capit menghadap depan untuk mengambil ${best.name}.`);
+          }
+          return;
+        }
+
+        if (best.kind === 'variant' && (best.wh === 'wh2' || best.wh === 'wh3')) {
+          const peng = state.objects.find(p => p.team === robot.team && p.kind === 'penghalang' && p.wh === best.wh);
+          if (peng && !peng.placed) {
+            best.forfeited = true; best.holder = robot.team; robot.held.push(best);
+            playTone(150, 0.3, 'sawtooth', 0.12);
+            if (robot.team === 'blue') rumblePS4(260, 0.8, 0.8);
+            addLog(`PELANGGARAN (${label}): Mengambil ${best.name} sebelum Penghalang dipindah! Poin HANGUS.`, 'bad');
+            return;
+          }
+        }
+        if (best.kind.startsWith('priority') && !isMandatoryDone(robot)) {
+          best.forfeited = true; best.holder = robot.team; robot.held.push(best);
+          playTone(150, 0.3, 'sawtooth', 0.12);
+          if (robot.team === 'blue') rumblePS4(260, 0.8, 0.8);
+          addLog(`PELANGGARAN (${label}): Mengambil ${best.name} sebelum Variant Cargo selesai! Poin 0.`, 'bad');
+          return;
+        }
+        if (best.pushWarned) {
+          best.forfeited = true;
+          addLog(`PELANGGARAN (${label}): ${best.name} tadi didorong paksa! Poin objek ini 0.`, 'bad');
+        }
+        robot.lifterLevel = best.tier;
+        best.holder = robot.team; robot.held.push(best);
+        playTone(520, 0.08, 'triangle', 0.08);
+        if (robot.team === 'blue') rumblePS4(70, 0.4, 0.2);
+        if (!best.pickedOnce && !best.forfeited) {
+          best.pickedOnce = true;
+          const pts = (best.kind === 'variant' || best.kind === 'obstacle') ? 10 : best.kind.startsWith('priority') ? 5 : 0;
+          if (pts > 0) { robot.score += pts; addLog(`${label}: +${pts} Mengangkat ${best.name}.`, 'good'); }
+          else addLog(`${label}: Mengangkat ${best.name} untuk dipindah ke slot rak kosong.`, 'normal');
+        }
+      } else if (robot.held.length > 0) {
+        placeObject(robot, fx, fy);
+      }
+    }
+
+    function placeObject(robot, fx, fy) {
+      const obj = robot.held.pop();
+      if (!obj) return;
+      obj.holder = null;
+      obj.x = Math.max(80, Math.min(ARENA_W - 80, fx));
+      obj.y = Math.max(80, Math.min(ARENA_H - 80, fy));
+      obj.tier = robot.lifterLevel;
+      const label = robot.team === 'blue' ? 'Tim Biru' : 'Tim Merah';
+      const myZones = state.zones[robot.team];
+
+      if (obj.forfeited) { obj.placed = true; return; }
+      if (robot.team === 'blue') rumblePS4(80, 0.3, 0.35);
+
+      if (obj.kind === 'variant') {
+        const dz = myZones.find(z => (z.type === 'dz1' || z.type === 'dz2') && pointInRect(obj.x, obj.y, z));
+        if (dz) {
+          const deg = Math.abs(normAngle(robot.angle - dz.targetAngle)) * 180 / Math.PI;
+          const pts = deg <= 30 ? 10 : 5;
+          robot.score += pts; robot.vcDone++; obj.placed = true;
+          const m = robot.team === 'blue' ? (x,y)=>({x,y}) : mirrorPt;
+          const slotPos = dz.type === 'dz1' ? m(7750, 75) : m(8040, 1700);
+          obj.x = slotPos.x; obj.y = slotPos.y; obj.tier = ((robot.vcDone - 1) % 3) + 1;
+          playTone(760, 0.14, 'sine', 0.09);
+          addLog(`${label}: +${pts} Menempatkan ${obj.name} di ${dz.label} (Kemiringan ${deg.toFixed(0)}°).`, 'good');
+          setCommentary(`${label} menempatkan ${obj.name} di ${dz.label} (+${pts} poin)!`);
+        }
+      } else if (obj.kind === 'penghalang') {
+        const wh = myZones.find(z => z.type === obj.wh && pointInRect(obj.x, obj.y, z));
+        if (wh) {
+          const deg = Math.abs(normAngle(robot.angle - wh.targetAngle)) * 180 / Math.PI;
+          const pts = deg <= 30 ? 10 : 5;
+          robot.score += pts; robot.pengDone++; obj.placed = true;
+          const m = robot.team === 'blue' ? (x,y)=>({x,y}) : mirrorPt;
+          const slot = obj.wh === 'wh2' ? m(7060, 2940) : m(6880, 75);
+          obj.x = slot.x; obj.y = slot.y; obj.tier = 2;
+          playTone(680, 0.12, 'sine', 0.08);
+          addLog(`${label}: +${pts} Memindahkan ${obj.name} ke slot rak kosong.`, 'good');
+          setCommentary(`${label} menggeser ${obj.name} ke slot rak kosong agar Variant Cargo di ${obj.wh.toUpperCase()} sah diambil!`);
+        }
+      } else if (obj.kind === 'obstacle') {
+        const dobs = myZones.find(z => z.type === 'dropobs' && pointInRect(obj.x, obj.y, z));
+        if (dobs) {
+          const deg = Math.abs(normAngle(robot.angle - dobs.targetAngle)) * 180 / Math.PI;
+          const pts = deg <= 30 ? 10 : 0;
+          robot.score += pts; robot.obsDone++; obj.placed = true;
+          const m = robot.team === 'blue' ? (x,y)=>({x,y}) : mirrorPt;
+          const slot = m(5210 + (robot.obsDone - 1) * 110, 240);
+          obj.x = slot.x; obj.y = slot.y; obj.tier = 1;
+          playTone(pts ? 740 : 180, 0.14, 'sine', 0.08);
+          addLog(`${label}: +${pts} Menaruh ${obj.name} di Drop Obstacle (capit hadap bawah).`, pts ? 'good' : 'bad');
+        }
+      } else if (obj.kind.startsWith('priority')) {
+        const veto = myZones.find(z => z.type === 'veto' && pointInRect(obj.x, obj.y, z));
+        if (veto) {
+          const deg = Math.abs(normAngle(robot.angle - veto.targetAngle)) * 180 / Math.PI;
+          const pts = obj.kind === 'priority_high' ? (deg <= 30 ? 15 : 8) : (deg <= 30 ? 10 : 5);
+          robot.score += pts; robot.priDone++; obj.placed = true;
+          const m = robot.team === 'blue' ? (x,y)=>({x,y}) : mirrorPt;
+          const slot = m(6180, 75);
+          obj.x = slot.x; obj.y = slot.y; obj.tier = obj.kind === 'priority_high' ? 3 : 1;
+          playTone(880, 0.18, 'triangle', 0.1);
+          addLog(`${label}: +${pts} Mengamankan ${obj.name} di Zona Veto!`, 'good');
+          setCommentary(`🔥 ${label} mengamankan ${obj.name} di Zona Veto!`);
+        }
+      }
+    }
+
+    function triggerRetry(robot) {
+      if (!state.running || state.paused || robot.finished) return;
+      robot.retries++;
+      robot.x = robot.startX; robot.y = robot.startY; robot.angle = robot.startAngle;
+      while (robot.held.length > 0) {
+        const o = robot.held.pop();
+        o.holder = null; o.x = o.initX; o.y = o.initY; o.tier = o.initTier; o.forfeited = false; o.pushedDist = 0; o.pushWarned = false;
+      }
+      addLog(`${robot.team === 'blue' ? 'Tim Biru' : 'Tim Merah'} melakukan RETRY! Kembali ke Start.`, 'warn');
+    }
+
+    function tryFinish(robot) {
+      if (!state.running || state.paused || robot.finished) return;
+      const fin = state.zones[robot.team].find(z => z.type === 'finish');
+      if (pointInRect(robot.x, robot.y, fin)) {
+        robot.finished = true; robot.finishTime = state.elapsed;
+        robot.vx = 0; robot.vy = 0; robot.omega = 0;
+        playTone(980, 0.25, 'triangle', 0.1);
+        const label = robot.team === 'blue' ? 'Tim Biru' : 'Tim Merah';
+        addLog(`🏁 ${label} FINISH di ${state.elapsed.toFixed(1)} dtk (${robot.score} poin)!`, 'good');
+        if (state.robots.blue.finished && state.robots.red.finished) endMatch('Kedua tim telah Finish');
+      } else if (robot.team === 'blue') {
+        addLog('Masuk dulu ke kotak merah FINISH sebelum menekan Finish!', 'warn');
+      }
+    }
+
+    function endMatch(reason) {
+      state.running = false;
+      const b = state.robots.blue, r = state.robots.red;
+      let win = 'HASIL SERI!';
+      if (b.score > r.score) win = 'TIM BIRU MENANG!';
+      else if (r.score > b.score) win = 'TIM MERAH MENANG!';
+      else if ((b.finishTime ?? 9999) < (r.finishTime ?? 9999)) win = 'TIM BIRU MENANG (WAKTU)!';
+      else if ((r.finishTime ?? 9999) < (b.finishTime ?? 9999)) win = 'TIM MERAH MENANG (WAKTU)!';
+      document.getElementById('matchStatus').textContent = win;
+      addLog(`PERTANDINGAN SELESAI (${reason}) -> ${win}`, 'good');
+    }
+
+    // ===== AI CONTROLLER (OTOMATIS HADAP BAWAH SAAT AMBIL OBSTACLE!) =====
+    function chooseNextTask(robot) {
+      const cfg = PHASES[state.phase], t = robot.team;
+      if (robot.held.length > 0) {
+        const o = robot.held[0];
+        if (o.kind === 'penghalang') return { action: 'place', node: o.wh, obj: o, tier: 2, needDown: false, label: `Menaruh ${o.name} ke rak kosong` };
+        if (o.kind === 'variant')    return { action: 'place', node: o.targetDz, obj: o, tier: ((robot.vcDone) % 3) + 1, needDown: false, label: `Mengantar ${o.name} ke ${o.targetDz.toUpperCase()}` };
+        if (o.kind === 'obstacle')   return { action: 'place', node: 'dropobs', obj: o, tier: 1, needDown: true, label: `Menaruh ${o.name} ke Drop Obstacle` };
+        if (o.kind.startsWith('priority')) return { action: 'place', node: 'veto', obj: o, tier: o.kind === 'priority_high' ? 3 : 1, needDown: false, label: `Mengamankan ${o.name} ke Zona Veto` };
+      }
+      let target = state.objects.find(o => o.team === t && o.kind === 'variant' && o.wh === 'wh1' && !o.placed && !o.holder);
+      if (!target) target = state.objects.find(o => o.team === t && o.kind === 'penghalang' && !o.placed && !o.holder);
+      if (!target && robot.vcDone < cfg.vc) {
+        target = state.objects.find(o => {
+          if (o.team !== t || o.kind !== 'variant' || o.placed || o.holder) return false;
+          if (o.wh === 'wh2' || o.wh === 'wh3') {
+            const p = state.objects.find(x => x.team === t && x.kind === 'penghalang' && x.wh === o.wh);
+            if (p && !p.placed) return false;
+          }
+          return true;
+        });
+      }
+      if (!target && isMandatoryDone(robot)) {
+        target = state.objects.find(o => o.team === 'neutral' && !o.placed && !o.holder && (!o.owner || o.owner === t));
+      }
+      if (!target) target = state.objects.find(o => o.team === t && o.kind === 'obstacle' && !o.placed && !o.holder);
+      if (target) return { action: 'pick', node: target.node, obj: target, tier: target.tier, needDown: target.kind === 'obstacle', label: `Menuju ${target.name}` };
+      return { action: 'finish', node: 'finish', obj: null, tier: 1, needDown: false, label: 'Menuju area FINISH!' };
+    }
+
+    function updateAI(robot, dt) {
+      if (robot.finished) return;
+      if (robot.ai.wait > 0) { robot.ai.wait -= dt; robot.vx = 0; robot.vy = 0; robot.omega = 0; return; }
+      if (robot.ai.task && robot.ai.task.action === 'pick' && robot.ai.task.obj && (robot.ai.task.obj.holder || robot.ai.task.obj.placed)) robot.ai.task = null;
+      if (!robot.ai.task) {
+        robot.ai.task = chooseNextTask(robot);
+        const startN = findNearestNode(robot.team, robot.x, robot.y);
+        robot.ai.path = bfsPath(robot.team, startN, robot.ai.task.node);
+        robot.ai.idx = 0; robot.ai.thought = robot.ai.task.label;
+        robot.clawDown = !!robot.ai.task.needDown;
+      }
+      const nodes = robot.team === 'blue' ? blueNodes : redNodes;
+      const wp = nodes[robot.ai.path[robot.ai.idx]];
+      const isLast = robot.ai.idx === robot.ai.path.length - 1;
+      let tx = wp.x, ty = wp.y;
+      if (isLast && robot.ai.task.action === 'pick' && robot.ai.task.obj) {
+        const ox = robot.ai.task.obj.x, oy = robot.ai.task.obj.y;
+        const a = Math.atan2(oy - wp.y, ox - wp.x);
+        const stopDist = robot.ai.task.obj.kind.startsWith('priority') ? 320 : 285;
+        tx = ox - Math.cos(a) * stopDist; ty = oy - Math.sin(a) * stopDist;
+      }
+      const dx = tx - robot.x, dy = ty - robot.y, dist = Math.hypot(dx, dy);
+      if (dist < (isLast ? 80 : 110)) {
+        if (!isLast) { robot.ai.idx++; return; }
+        robot.vx = 0; robot.vy = 0; robot.lifterLevel = robot.ai.task.tier;
+        let targetFace = robot.angle;
+        if (robot.ai.task.action === 'pick' && robot.ai.task.obj) targetFace = Math.atan2(robot.ai.task.obj.y - robot.y, robot.ai.task.obj.x - robot.x);
+        else if (robot.ai.task.action === 'place') {
+          const z = state.zones[robot.team].find(zz => zz.type === robot.ai.task.node);
+          if (z) targetFace = z.targetAngle;
+        }
+        const err = normAngle(targetFace - robot.angle);
+        robot.omega = Math.max(-3.0, Math.min(3.0, err * 5));
+        if (Math.abs(err) < 0.14 || robot.ai.task.action === 'finish') {
+          robot.omega = 0;
+          if (robot.ai.task.action === 'finish') tryFinish(robot); else handleGrabOrPlace(robot);
+          robot.ai.task = null; robot.ai.wait = 0.25;
+        }
+        return;
+      }
+      const moveAng = Math.atan2(dy, dx), speed = 1120;
+      const wvx = Math.cos(moveAng) * speed, wvy = Math.sin(moveAng) * speed;
+      const c = Math.cos(-robot.angle), s = Math.sin(-robot.angle);
+      robot.vx = wvx * c - wvy * s; robot.vy = wvx * s + wvy * c;
+      robot.omega = Math.max(-3.2, Math.min(3.2, normAngle(moveAng - robot.angle) * 4.0));
+    }
+
+    // ===== STIK PS4 DUALSHOCK 4 =====
+    let prevPadBtns = [], ps4ConnectedFlag = false;
+    const padInput = { fwd: 0, str: 0, rot: 0, speedMult: 1, speedLabel: 'Normal' };
+
+    window.addEventListener('gamepadconnected', (e) => {
+      ps4ConnectedFlag = true;
+      const pill = document.getElementById('ps4Pill');
+      pill.textContent = `🎮 Stik Terhubung: ${e.gamepad.id.slice(0, 24)}`;
+      pill.classList.add('connected');
+      addLog(`Stik PS4 terhubung! △ untuk capit hadap bawah (Obstacle), ✕ untuk ambil/taruh.`, 'good');
+    });
+    window.addEventListener('gamepaddisconnected', () => {
+      ps4ConnectedFlag = false;
+      document.getElementById('ps4Pill').textContent = '🎮 Stik PS4 Terputus';
+      document.getElementById('ps4Pill').classList.remove('connected');
+    });
+
+    function dz(v, t = 0.15) { return Math.abs(v) < t ? 0 : (v - Math.sign(v) * t) / (1 - t); }
+
+    function pollPS4Gamepad() {
+      const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+      let gp = null;
+      for (const g of gps) { if (g && g.connected) { gp = g; break; } }
+      if (!gp) { padInput.fwd = 0; padInput.str = 0; padInput.rot = 0; return; }
+      if (!ps4ConnectedFlag) {
+        ps4ConnectedFlag = true;
+        document.getElementById('ps4Pill').textContent = `🎮 Stik PS4 Aktif`;
+        document.getElementById('ps4Pill').classList.add('connected');
+      }
+      const b = (i) => gp.buttons[i] ? gp.buttons[i].pressed : false;
+      const val = (i) => gp.buttons[i] ? gp.buttons[i].value : 0;
+      const justPressed = (i) => b(i) && !prevPadBtns[i];
+
+      const lx = dz(gp.axes[0] || 0), ly = dz(gp.axes[1] || 0);
+      const rx = dz(gp.axes[2] || 0), ry = dz(gp.axes[3] || 0);
+      const dpadY = (b(12) ? 1 : 0) - (b(13) ? 1 : 0);
+      const dpadX = (b(15) ? 1 : 0) - (b(14) ? 1 : 0);
+
+      padInput.fwd = Math.abs(ly) > 0 ? -ly : dpadY;
+      padInput.str = Math.abs(lx) > 0 ? lx : dpadX;
+      padInput.rot = rx;
+
+      const l2 = val(6), r2 = val(7);
+      if (l2 > 0.35) { padInput.speedMult = 0.45; padInput.speedLabel = 'Presisi (45%)'; }
+      else if (r2 > 0.35) { padInput.speedMult = 1.32; padInput.speedLabel = 'Turbo (130%)'; }
+      else { padInput.speedMult = 1.0; padInput.speedLabel = 'Normal'; }
+
+      document.getElementById('knobL').style.left = `${50 + lx * 34}%`;
+      document.getElementById('knobL').style.top  = `${50 + ly * 34}%`;
+      document.getElementById('knobR').style.left = `${50 + rx * 34}%`;
+      document.getElementById('knobR').style.top  = `${50 + ry * 34}%`;
+      document.getElementById('ps4SpeedTag').textContent = padInput.speedLabel;
+
+      ['pillX','pillCi','pillSq'].forEach((id, idx) => document.getElementById(id).classList.toggle('on', b(idx)));
+      document.getElementById('pillL1').classList.toggle('on', b(4));
+      document.getElementById('pillR1').classList.toggle('on', b(5));
+      document.getElementById('pillL2').classList.toggle('on', l2 > 0.35);
+      document.getElementById('pillR2').classList.toggle('on', r2 > 0.35);
+
+      if (state.playMode === 'demo' && (Math.abs(padInput.fwd) > 0.25 || Math.abs(padInput.str) > 0.25 || Math.abs(padInput.rot) > 0.25 || justPressed(0) || justPressed(3))) {
+        state.playMode = 'p1vsai';
+        document.getElementById('playModeSelect').value = 'p1vsai';
+        document.getElementById('blueTag').textContent = '(Stik PS4 Anda)';
+        document.getElementById('redTag').textContent = '(AI Bot)';
+        setCameraMode('blue');
+        addLog('🎮 Stik PS4 aktif! Kontrol Tim Biru diambil alih secara manual.', 'good');
+      }
+
+      if (state.playMode !== 'demo') {
+        const blue = state.robots.blue;
+        if (justPressed(0)) handleGrabOrPlace(blue); // ✕ Cross -> Ambil/Taruh
+        if (justPressed(3)) toggleClawTilt(blue);    // △ Triangle -> Capit Hadap Bawah / Depan!
+        if (justPressed(5)) { blue.lifterLevel = Math.min(3, blue.lifterLevel + 1); playTone(380, 0.05); }
+        if (justPressed(4)) { blue.lifterLevel = Math.max(1, blue.lifterLevel - 1); playTone(300, 0.05); }
+        if (justPressed(2)) triggerRetry(blue);
+        if (justPressed(1)) tryFinish(blue);
+      }
+      if (justPressed(11) || justPressed(17)) setCameraMode(camOrder[(camOrder.indexOf(camMode) + 1) % camOrder.length]); // R3 / Touchpad -> Kamera
+      if (justPressed(9) && state.running) state.paused = !state.paused;
+      if (justPressed(8)) startMatch();
+
+      prevPadBtns = gp.buttons.map(btn => btn.pressed);
+    }
+
+    const keys = {}, holdPad = { fwd: false, bwd: false, strafeL: false, strafeR: false, rotL: false, rotR: false };
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
+      if (!keys[k]) {
+        keys[k] = true;
+        if (state.playMode !== 'demo') {
+          if (k === 'r') { state.robots.blue.lifterLevel = Math.min(3, state.robots.blue.lifterLevel + 1); playTone(380, 0.05); }
+          if (k === 'f') { state.robots.blue.lifterLevel = Math.max(1, state.robots.blue.lifterLevel - 1); playTone(300, 0.05); }
+          if (k === 'v') toggleClawTilt(state.robots.blue);
+          if (k === ' ') handleGrabOrPlace(state.robots.blue);
+          if (k === 'x') triggerRetry(state.robots.blue);
+          if (k === 'c') tryFinish(state.robots.blue);
+        }
+        if (state.playMode === 'pvp') {
+          if (k === 'k') state.robots.red.lifterLevel = Math.min(3, state.robots.red.lifterLevel + 1);
+          if (k === 'm') state.robots.red.lifterLevel = Math.max(1, state.robots.red.lifterLevel - 1);
+          if (k === 'enter') handleGrabOrPlace(state.robots.red);
+        }
+      }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+    document.querySelectorAll('[data-hold]').forEach(btn => {
+      const dir = btn.dataset.hold;
+      btn.addEventListener('mousedown', (e) => { e.preventDefault(); holdPad[dir] = true; });
+      btn.addEventListener('touchstart', (e) => { e.preventDefault(); holdPad[dir] = true; });
+      window.addEventListener('mouseup', () => holdPad[dir] = false);
+      window.addEventListener('touchend', () => holdPad[dir] = false);
+    });
+    document.getElementById('btnLiftUp').onclick = () => { state.robots.blue.lifterLevel = Math.min(3, state.robots.blue.lifterLevel + 1); };
+    document.getElementById('btnLiftDown').onclick = () => { state.robots.blue.lifterLevel = Math.max(1, state.robots.blue.lifterLevel - 1); };
+    document.getElementById('btnClawTilt').onclick = () => toggleClawTilt(state.robots.blue);
+    document.getElementById('btnGrab').onclick = () => handleGrabOrPlace(state.robots.blue);
+    document.getElementById('btnRetry').onclick = () => triggerRetry(state.robots.blue);
+    document.getElementById('btnFinish').onclick = () => tryFinish(state.robots.blue);
+    document.getElementById('btnStart').onclick = startMatch;
+    document.getElementById('btnPause').onclick = () => { if (state.running) state.paused = !state.paused; };
+    document.getElementById('phaseSelect').onchange = startMatch;
+    document.getElementById('playModeSelect').onchange = startMatch;
+    document.getElementById('speedSelect').onchange = () => { state.speed = Number(document.getElementById('speedSelect').value); };
+
+    // ===== KOLISI KERAS =====
+    function resolveCircleCollider(px, py, pr, col) {
+      let cx = Math.max(col.x, Math.min(px, col.x + col.w));
+      let cy = Math.max(col.y, Math.min(py, col.y + col.h));
+      let dx = px - cx, dy = py - cy, dist = Math.hypot(dx, dy);
+
+      if (col.chamfer) {
+        const ch = col.chamfer, left = col.x, right = col.x + col.w, top = col.y, bot = col.y + col.h;
+        const dTL = (px - left) + (py - top) - ch, dTR = (right - px) + (py - top) - ch;
+        const dBL = (px - left) + (bot - py) - ch, dBR = (right - px) + (bot - py) - ch;
+        if (dTL < 0 && px < left + ch && py < top + ch) { const pen = pr - (-dTL / Math.SQRT2); return pen > 0 ? { nx: -Math.SQRT1_2 * pen, ny: -Math.SQRT1_2 * pen } : null; }
+        if (dTR < 0 && px > right - ch && py < top + ch) { const pen = pr - (-dTR / Math.SQRT2); return pen > 0 ? { nx: Math.SQRT1_2 * pen, ny: -Math.SQRT1_2 * pen } : null; }
+        if (dBL < 0 && px < left + ch && py > bot - ch) { const pen = pr - (-dBL / Math.SQRT2); return pen > 0 ? { nx: -Math.SQRT1_2 * pen, ny: Math.SQRT1_2 * pen } : null; }
+        if (dBR < 0 && px > right - ch && py > bot - ch) { const pen = pr - (-dBR / Math.SQRT2); return pen > 0 ? { nx: Math.SQRT1_2 * pen, ny: Math.SQRT1_2 * pen } : null; }
+      }
+      if (dist < pr) {
+        if (dist < 0.001) return { nx: 0, ny: -pr };
+        const push = pr - dist;
+        return { nx: (dx / dist) * push, ny: (dy / dist) * push };
+      }
+      return null;
+    }
+
+    function applySolidRobotCollisions(robot) {
+      let hitSolid = false;
+      const c = Math.cos(robot.angle), s = Math.sin(robot.angle);
+      const spheres = [{ off: -65, r: 145 }, { off: 45, r: 145 }, { off: 125, r: 105 }];
+      for (let iter = 0; iter < 2; iter++) {
+        for (const sp of spheres) {
+          const sx = robot.x + c * sp.off, sy = robot.y + s * sp.off;
+          if (sx < sp.r) { robot.x += sp.r - sx; hitSolid = true; }
+          if (sx > ARENA_W - sp.r) { robot.x -= (sx - (ARENA_W - sp.r)); hitSolid = true; }
+          if (sy < sp.r) { robot.y += sp.r - sy; hitSolid = true; }
+          if (sy > ARENA_H - sp.r) { robot.y -= (sy - (ARENA_H - sp.r)); hitSolid = true; }
+        }
+        for (const col of solidColliders) {
+          for (const sp of spheres) {
+            const sx = robot.x + c * sp.off, sy = robot.y + s * sp.off;
+            const res = resolveCircleCollider(sx, sy, sp.r, col);
+            if (res) { robot.x += res.nx; robot.y += res.ny; hitSolid = true; }
+          }
+        }
+      }
+      if (hitSolid && robot.bumpCooldown <= 0 && (Math.abs(robot.vx) > 250 || Math.abs(robot.vy) > 250)) {
+        robot.bumpCooldown = 0.25;
+        playTone(110, 0.06, 'square', 0.05);
+        if (robot.team === 'blue') rumblePS4(55, 0.45, 0.4);
+      }
+    }
+
+    function resolveRobotVsRobot(r1, r2) {
+      const dx = r2.x - r1.x, dy = r2.y - r1.y, dist = Math.hypot(dx, dy), minD = 330;
+      if (dist < minD && dist > 0.001) {
+        const overlap = (minD - dist) * 0.5, nx = dx / dist, ny = dy / dist;
+        r1.x -= nx * overlap; r1.y -= ny * overlap; r2.x += nx * overlap; r2.y += ny * overlap;
+        if (r1.bumpCooldown <= 0) { r1.bumpCooldown = 0.3; playTone(130, 0.08, 'triangle', 0.07); rumblePS4(90, 0.6, 0.6); }
+      }
+    }
+
+    function resolveRobotVsFloorObjects(robot) {
+      for (const o of state.objects) {
+        if (o.holder || o.placed || o.tier !== 1) continue;
+        if (allRacks.some(r => pointInRect(o.x, o.y, r))) continue;
+        const dx = o.x - robot.x, dy = o.y - robot.y, dist = Math.hypot(dx, dy), minD = 195;
+        if (dist < minD && dist > 0.001) {
+          const push = minD - dist, nx = dx / dist, ny = dy / dist;
+          o.x += nx * push; o.y += ny * push; o.pushedDist += push;
+          o.x = Math.max(45, Math.min(ARENA_W - 45, o.x)); o.y = Math.max(45, Math.min(ARENA_H - 45, o.y));
+          for (const col of solidColliders) {
+            const res = resolveCircleCollider(o.x, o.y, 42, col);
+            if (res) { o.x += res.nx; o.y += res.ny; }
+          }
+          if (o.pushedDist > 140 && !o.pushWarned) {
+            o.pushWarned = true; playTone(160, 0.2, 'sawtooth', 0.09);
+            if (robot.team === 'blue') rumblePS4(180, 0.7, 0.5);
+            addLog(`PERINGATAN (${robot.team === 'blue' ? 'Tim Biru' : 'Tim Merah'}): Menabrak/mendorong ${o.name}! Wajib diangkat pakai △ + ✕.`, 'warn');
+          }
+        }
+      }
+    }
+
+    function stepRobot(robot, dt) {
+      if (robot.bumpCooldown > 0) robot.bumpCooldown -= dt;
+      if (robot.finished) return;
+      const isManualBlue = robot.team === 'blue' && state.playMode !== 'demo';
+      const isManualRed  = robot.team === 'red'  && state.playMode === 'pvp';
+
+      if (isManualBlue) {
+        const kFwd = (keys['w'] || holdPad.fwd ? 1 : 0) - (keys['s'] || holdPad.bwd ? 1 : 0);
+        const kStr = (keys['d'] || holdPad.strafeR ? 1 : 0) - (keys['a'] || holdPad.strafeL ? 1 : 0);
+        const kRot = (keys['e'] || holdPad.rotR ? 1 : 0) - (keys['q'] || holdPad.rotL ? 1 : 0);
+        const usePad = Math.abs(padInput.fwd) > 0 || Math.abs(padInput.str) > 0 || Math.abs(padInput.rot) > 0;
+        const fwd = usePad ? padInput.fwd : kFwd, str = usePad ? padInput.str : kStr, rot = usePad ? padInput.rot : kRot;
+        const mult = usePad ? padInput.speedMult : 1;
+        robot.vx = fwd * 1150 * mult; robot.vy = str * 1000 * mult; robot.omega = rot * 2.9 * mult;
+        robot.ai.thought = ps4ConnectedFlag ? `Stik PS4 (${padInput.speedLabel})` : 'Keyboard Manual';
+      } else if (isManualRed) {
+        const fwd = (keys['arrowup'] ? 1 : 0) - (keys['arrowdown'] ? 1 : 0);
+        const str = (keys['arrowright'] ? 1 : 0) - (keys['arrowleft'] ? 1 : 0);
+        const rot = (keys['.'] ? 1 : 0) - (keys[','] ? 1 : 0);
+        robot.vx = fwd * 1150; robot.vy = str * 1000; robot.omega = rot * 2.9;
+        robot.ai.thought = 'Manual P2';
+      } else {
+        updateAI(robot, dt);
+      }
+
+      let bump = 1, onSpeedBump = false;
+      for (const sb of speedBumps) if (pointInRect(robot.x, robot.y, sb)) { bump = 0.65; onSpeedBump = true; }
+      if (onSpeedBump && (Math.abs(robot.vx) > 150 || Math.abs(robot.vy) > 150)) {
+        robot.wobble = Math.sin(state.elapsed * 42) * 0.045;
+        if (robot.team === 'blue' && isManualBlue) rumblePS4(35, 0.25, 0.05);
+      } else robot.wobble *= 0.85;
+
+      robot.angle = normAngle(robot.angle + robot.omega * dt);
+      const c = Math.cos(robot.angle), s = Math.sin(robot.angle);
+      robot.x += (robot.vx * c - robot.vy * s) * bump * dt;
+      robot.y += (robot.vx * s + robot.vy * c) * bump * dt;
+
+      const wv = [robot.vx + robot.vy + robot.omega * 140, robot.vx - robot.vy - robot.omega * 140, robot.vx - robot.vy + robot.omega * 140, robot.vx + robot.vy - robot.omega * 140];
+      for (let i = 0; i < 4; i++) robot.wheelSpin[i] += wv[i] * dt * 0.015;
+
+      applySolidRobotCollisions(robot);
+      resolveRobotVsFloorObjects(robot);
+
+      robot.lifterAnim += (robot.lifterLevel - robot.lifterAnim) * Math.min(1, dt * 10);
+      robot.clawAnim   += ((robot.clawDown ? 1 : 0) - robot.clawAnim) * Math.min(1, dt * 14);
+
+      robot.held.forEach((o, idx) => {
+        const side = robot.held.length === 1 ? 0 : (idx === 0 ? -35 : 35);
+        const reach = robot.clawDown ? 205 : 215;
+        o.x = robot.x + Math.cos(robot.angle) * reach - Math.sin(robot.angle) * side;
+        o.y = robot.y + Math.sin(robot.angle) * reach + Math.cos(robot.angle) * side;
+        o.tier = robot.lifterLevel;
+      });
+    }
+
+    function sync3DAndUI() {
+      const cfg = PHASES[state.phase];
+      for (const team of ['blue', 'red']) {
+        const r = state.robots[team], m = robotMeshes[team];
+        m.root.position.set(to3X(r.x), 0, to3Z(r.y));
+        m.root.rotation.y = -r.angle;
+        m.chassisGroup.rotation.z = r.wobble;
+        // Naik sedikit agar ujung garpu yang menukik ke bawah tidak menggores lantai
+        m.carriage.position.y = 0.04 + (r.lifterAnim - 1) * 0.11 + r.clawAnim * 0.065;
+        m.gripperPivot.rotation.z = -r.clawAnim * 1.18;
+        const open = r.held.length > 0 ? 0.045 : 0.065;
+        m.leftFork.position.z = -open; m.rightFork.position.z = open;
+        m.wheels.forEach((wg, i) => { wg.rotation.z = -r.wheelSpin[i]; });
+      }
+      for (const o of state.objects) {
+        const om = objMeshes.get(o.id); if (!om) continue;
+        let h = o.tier === 1 ? 0.036 : o.tier === 2 ? 0.15 : 0.26;
+        if (o.holder && state.robots[o.holder].clawDown) h += 0.025;
+        om.position.set(to3X(o.x), h, to3Z(o.y));
+        if (o.holder) om.rotation.y = -state.robots[o.holder].angle;
+      }
+
+      const b = state.robots.blue, rd = state.robots.red;
+      document.getElementById('blueScore').textContent = b.score;
+      document.getElementById('redScore').textContent = rd.score;
+      document.getElementById('blueStats').textContent = `VC: ${b.vcDone}/${cfg.vc} | Peng: ${b.pengDone}/${cfg.peng} | Obs: ${b.obsDone} | Pri: ${b.priDone}`;
+      document.getElementById('redStats').textContent = `VC: ${rd.vcDone}/${cfg.vc} | Peng: ${rd.pengDone}/${cfg.peng} | Obs: ${rd.obsDone} | Pri: ${rd.priDone}`;
+      document.getElementById('blueThought').textContent = b.finished ? `FINISH (${b.finishTime.toFixed(1)}s)` : b.ai.thought;
+      document.getElementById('redThought').textContent = rd.finished ? `FINISH (${rd.finishTime.toFixed(1)}s)` : rd.ai.thought;
+      document.getElementById('blueLifterBadge').textContent = `Lifter: T${b.lifterLevel} | Muatan: ${b.held.length}/2`;
+
+      // Update UI Status Capit (Depan vs Bawah)
+      const clawHud = document.getElementById('clawHud');
+      const btnTilt = document.getElementById('btnClawTilt');
+      const pillTr = document.getElementById('pillTr');
+      if (b.clawDown) {
+        clawHud.textContent = '🦾 CAPIT: HADAP BAWAH (Khusus Obstacle)';
+        clawHud.classList.add('down');
+        btnTilt.textContent = '△ Capit: Hadap Bawah (V)';
+        btnTilt.classList.add('claw-down');
+        pillTr.classList.add('cyan-on');
+      } else {
+        clawHud.textContent = '🦾 CAPIT: HADAP DEPAN (Rak/Cargo)';
+        clawHud.classList.remove('down');
+        btnTilt.textContent = '△ Capit: Depan (V)';
+        btnTilt.classList.remove('claw-down');
+        pillTr.classList.remove('cyan-on');
+      }
+
+      const mm = String(Math.floor(Math.max(0, state.timeLeft) / 60)).padStart(2, '0');
+      const ss = String(Math.floor(Math.max(0, state.timeLeft) % 60)).padStart(2, '0');
+      document.getElementById('timerDisplay').textContent = `${mm}:${ss}`;
+
+      if (camMode === 'blue') camTarget.lerp(robotMeshes.blue.root.position, 0.12);
+      else if (camMode === 'red') camTarget.lerp(robotMeshes.red.root.position, 0.12);
+      else camTarget.lerp(new THREE.Vector3(0, 0, 0), 0.12);
+
+      camera.position.x = camTarget.x + camDist * Math.sin(camYaw) * Math.cos(camPitch);
+      camera.position.y = camTarget.y + camDist * Math.sin(camPitch);
+      camera.position.z = camTarget.z + camDist * Math.cos(camYaw) * Math.cos(camPitch);
+      camera.lookAt(camTarget);
+    }
+
+    let lastT = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const rawDt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+
+      pollPS4Gamepad();
+
+      if (state.countdown > 0) {
+        state.countdown -= rawDt;
+        const n = Math.ceil(state.countdown);
+        document.getElementById('matchStatus').textContent = n > 0 ? `START DALAM ${n}...` : 'GO!';
+        if (state.countdown <= 0) {
+          state.countdown = 0; state.running = true;
+          playTone(880, 0.16, 'triangle', 0.08);
+          document.getElementById('matchStatus').textContent = 'BERTANDING (LIVE 3D)';
+        }
+      } else if (state.running && !state.paused) {
+        for (let s = 0; s < state.speed; s++) {
+          state.timeLeft -= rawDt; state.elapsed += rawDt;
+          stepRobot(state.robots.blue, rawDt);
+          stepRobot(state.robots.red, rawDt);
+          resolveRobotVsRobot(state.robots.blue, state.robots.red);
+          applySolidRobotCollisions(state.robots.blue);
+          applySolidRobotCollisions(state.robots.red);
+          if (state.timeLeft <= 0) { state.timeLeft = 0; endMatch('Waktu Habis'); break; }
+        }
+      } else if (state.paused) {
+        document.getElementById('matchStatus').textContent = 'DIJEDA';
+      }
+
+      sync3DAndUI();
+      renderer.render(scene, camera);
+    }
+
+    startMatch();
+    requestAnimationFrame(animate);
+  })();
+  </script>
+</body>
+</html>
