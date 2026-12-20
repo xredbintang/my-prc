@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Real Physics PRC XVIII 2027 (PS4 + Capit Bawah Obstacle)</title>
+  <title>3D Simulasi PRC XVIII 2027 (Fixed Corridor + Forklift + PS4)</title>
   <style>
     :root {
       --bg: #070b16;
@@ -253,15 +253,15 @@
   <div class="topbar">
     <div class="brand">
       <h1>
-        <span class="badge">PRC XVIII 2027 • 3D</span>
+        <span class="badge">PRC XVIII 2027 • FORKLIFT + CAPIT 3D</span>
         Simulasi Robot Transporter
         <span id="ps4Pill" class="ps4-pill">🎮 Stik PS4: Tekan tombol di stik untuk hubungkan</span>
       </h1>
-      <p>Tekan △ (Segitiga) / V untuk Arahkan Capit ke Bawah Khusus Obstacle • Tekan ✕ / Space untuk Capit</p>
+      <p>Lorong Lega (45–52 cm) sesuai CAD Onshape • Forklift Palet Putih + Capit (✕) &amp; Menunduk (△)</p>
     </div>
     <div class="controls">
       <select id="phaseSelect">
-        <option value="penyisihan">Penyisihan (4m | 3 VC + 2 Peng | Max 80)</option>
+        <option value="penyisihan">Penyisihan (4m | 3 VC + 2 Peng | 0 Obs | Max 80)</option>
         <option value="16besar">16 Besar (4m | +1 Obs | Max 100)</option>
         <option value="8besar" selected>8 Besar (5m | +2 Obs + 1 P.Atas | Max 140)</option>
         <option value="semifinal">Upper Semi / LB 2-3 (5m | +2 P.Bawah | Max 150)</option>
@@ -318,11 +318,11 @@
         <button data-cam="red">🔴 Follow Tim Merah</button>
         <button data-cam="top">🦅 Top-Down</button>
       </div>
-      <div id="clawHud" class="claw-hud">🦾 CAPIT: HADAP DEPAN (Rak/Cargo)</div>
+      <div id="clawHud" class="claw-hud">🦾 CAPIT: HADAP DEPAN (Forklift + Jepit)</div>
       <div id="glWrap"></div>
       <div class="commentary-bar">
         <span class="live-dot"></span>
-        <span id="commentaryText"><b>Komentator Lomba:</b> Untuk ambil <b>Obstacle (kotak biru-toska)</b>, tekan <b>△ (Segitiga)</b> dulu agar capit hadap ke bawah, lalu tekan <b>✕</b>!</span>
+        <span id="commentaryText"><b>Komentator Lomba:</b> Lorong di atas pulau oktagonal sudah dilebarkan sesuai CAD Onshape (46.5 cm) sehingga robot melaju bebas tanpa nyangkut!</span>
       </div>
     </div>
 
@@ -374,11 +374,11 @@
       <div class="card">
         <h3>Legenda & Twibbon PRC XVIII</h3>
         <div class="legend">
-          <span class="dot" style="background:#a855f7"></span>Balok (WH1) •
-          <span class="dot" style="background:#10b981"></span>Kubus (WH2) •
+          <span class="dot" style="background:#10b981"></span>Kubus (WH1) •
+          <span class="dot" style="background:#a855f7"></span>Balok (WH2) •
           <span class="dot" style="background:#dc2626"></span>Tabung (WH3)<br>
-          <span class="dot" style="background:#fb923c"></span>Penghalang •
-          <span class="dot" style="background:#06b6d4"></span>Obstacle (Wajib △ Capit Bawah!) •
+          <span class="dot" style="background:#4b5563"></span>Penghalang Abu (atas palet putih) •
+          <span class="dot" style="background:#06b6d4"></span>Obstacle (16 Besar+) •
           <span class="dot" style="background:#facc15"></span>Priority<br>
           🔗 Twibbon: <a href="https://drive.google.com/drive/folders/1Rir818rYBVnrnHEFxVsQ_NKrvBk6T5Qv" target="_blank" rel="noopener">Google Drive Panitia</a>
         </div>
@@ -432,50 +432,84 @@
     function normAngle(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
     function pointInRect(px, py, r) { return px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h; }
 
+    // ===== ZONA & DINDING TERKALIBRASI (SEMUA LORONG >= 440 MM) =====
     const blueZonesBase = [
-      { type: 'start',   label: 'START',         x: 7638, y: 2517, w: 500, h: 500, hex: '#22c55e', targetAngle: -Math.PI/2 },
-      { type: 'finish',  label: 'FINISH',        x: 4120, y: 0,    w: 500, h: 500, hex: '#ef4444', targetAngle: -Math.PI/2 },
-      { type: 'wh2',     label: 'WAREHOUSE 2',   x: 6680, y: 2320, w: 918, h: 697, hex: '#f59e0b', targetAngle: Math.PI/2 },
-      { type: 'wh1',     label: 'WAREHOUSE 1',   x: 5300, y: 2320, w: 1340,h: 697, hex: '#f59e0b', targetAngle: Math.PI/2 },
-      { type: 'dz2',     label: 'DROP ZONE 2',   x: 6840, y: 1350, w: 1298,h: 700, hex: '#ec4899', targetAngle: 0 },
-      { type: 'dz1',     label: 'DROP ZONE 1',   x: 7360, y: 0,    w: 778, h: 650, hex: '#ec4899', targetAngle: -Math.PI/2 },
-      { type: 'wh3',     label: 'WAREHOUSE 3',   x: 6580, y: 0,    w: 740, h: 650, hex: '#f59e0b', targetAngle: -Math.PI/2 },
-      { type: 'veto',    label: 'ZONA VETO',     x: 5820, y: 0,    w: 720, h: 650, hex: '#38bdf8', targetAngle: -Math.PI/2 },
-      { type: 'dropobs', label: 'DROP OBSTACLE', x: 4640, y: 0,    w: 1140,h: 650, hex: '#84cc16', targetAngle: -Math.PI/2 }
+      { type: 'start',   label: 'START',         x: 7700, y: 2630, w: 438, h: 387, hex: '#22c55e', targetAngle: -Math.PI/2 },
+      { type: 'wh2',     label: 'WAREHOUSE 2',   x: 6820, y: 2295, w: 860, h: 722, hex: '#f59e0b', targetAngle: -Math.PI/2 },
+      { type: 'dz2',     label: 'DROP ZONE 2',   x: 6820, y: 1495, w: 860, h: 785, hex: '#ec4899', targetAngle: -Math.PI/2 },
+      { type: 'wh1',     label: 'WAREHOUSE 1',   x: 5340, y: 2295, w: 880, h: 722, hex: '#f59e0b', targetAngle: -Math.PI/2 },
+      { type: 'finish',  label: 'FINISH',        x: 4100, y: 0,    w: 380, h: 390, hex: '#ef4444', targetAngle: -Math.PI/2 },
+      { type: 'dropobs', label: 'DROP OBSTACLE', x: 4480, y: 0,    w: 1470,h: 520, hex: '#84cc16', targetAngle: 0 },
+      { type: 'veto',    label: 'ZONA VETO',     x: 5950, y: 0,    w: 700, h: 520, hex: '#38bdf8', targetAngle: Math.PI },
+      { type: 'wh3',     label: 'WAREHOUSE 3',   x: 6650, y: 0,    w: 710, h: 520, hex: '#f59e0b', targetAngle: Math.PI },
+      { type: 'dz1',     label: 'DROP ZONE 1',   x: 7360, y: 0,    w: 778, h: 520, hex: '#ec4899', targetAngle: Math.PI }
     ];
 
-    const neutralZone = { x: 3680, y: 850, w: 778, h: 1317 };
+    const blueNeutral = { x: 4110, y: 1120, w: 620, h: 800 };
+    const redNeutral  = mirrorRect({ ...blueNeutral, targetAngle: 0 });
+
     const speedBumps = [
-      { x: 4460, y: 860, w: 180, h: 680 },
-      { x: 3498, y: 1477, w: 180, h: 680 }
+      { x: 4110, y: 2040, w: 620, h: 240 },
+      { x: 3408, y: 737,  w: 620, h: 240 }
     ];
 
-    const baseWalls = [
-      { x: 4039, y: 0,    w: 60, h: 850 },
-      { x: 4039, y: 2167, w: 60, h: 850 },
-      { x: 3969, y: 1140, w: 200, h: 737, isPillar: true },
-      { x: 5780, y: 0, w: 40, h: 520 },
-      { x: 6540, y: 0, w: 40, h: 520 },
-      { x: 7320, y: 0, w: 40, h: 520 },
-      { x: 6640, y: 2500, w: 40, h: 517 },
-      { x: 7598, y: 2500, w: 40, h: 517 },
-      { x: 5400, y: 1180, w: 850, h: 650, chamfer: 140 }
+    const baseMirroredWalls = [
+      { x: 4039, y: 0,    w: 60, h: 1120 },
+      { x: 4039, y: 1930, w: 60, h: 1087 },
+      { x: 3999, y: 1120, w: 140, h: 810, isPillar: true },
+      { x: 4460, y: 0, w: 35, h: 680 },
+
+      // Dinding L Drop Obstacle & Pembatas Veto/WH3/DZ1 (y = 0..510 -> lorong 470 mm!)
+      { x: 5930, y: 0,   w: 35, h: 520 },
+      { x: 5320, y: 495, w: 645, h: 35 },
+      { x: 5320, y: 495, w: 35, h: 195 },
+      { x: 6630, y: 0, w: 35, h: 510 },
+      { x: 7340, y: 0, w: 35, h: 510 },
+
+      // Dinding panjang koridor atas (y = 980..1015 -> celah ke pulau = 465 mm!)
+      { x: 5900, y: 980, w: 2238, h: 35 },
+
+      // Tembok U DROP ZONE 2 (pintu 480 mm di kiri bawah)
+      { x: 6820, y: 1480, w: 860, h: 35 },
+      { x: 7660, y: 1480, w: 35,  h: 815 },
+      { x: 6820, y: 1480, w: 35,  h: 300 },
+
+      // Tembok U WAREHOUSE 2 (pintu 450 mm di kiri bawah)
+      { x: 6820, y: 2280, w: 860, h: 35 },
+      { x: 7660, y: 2280, w: 35,  h: 737 },
+      { x: 6820, y: 2280, w: 35,  h: 290 },
+
+      // Tembok U WAREHOUSE 1 (pintu 450 mm di kanan bawah)
+      { x: 5340, y: 2280, w: 880, h: 35 },
+      { x: 5340, y: 2280, w: 35,  h: 737 },
+      { x: 6185, y: 2280, w: 35,  h: 290 },
+
+      // Pulau oktagonal sejajar Drop Zone 2 (y = 1480..1860 -> celah atas 465 mm, bawah 420 mm!)
+      { x: 5260, y: 1480, w: 900, h: 380, chamfer: 95 },
+
+      // Tembok Zona Netral
+      { x: 4099, y: 1100, w: 670, h: 35 },
+      { x: 4735, y: 1100, w: 35,  h: 1500 },
+      { x: 4735, y: 2570, w: 245, h: 35 },
+      { x: 4099, y: 1900, w: 240, h: 35 }
     ];
 
     const allWalls = [];
-    for (const w of baseWalls) {
+    for (const w of baseMirroredWalls) {
       allWalls.push({ ...w });
-      if (!w.isPillar && w.x > 4090) allWalls.push({ x: ARENA_W - (w.x + w.w), y: ARENA_H - (w.y + w.h), w: w.w, h: w.h, chamfer: w.chamfer });
+      if (!w.isPillar) {
+        allWalls.push({ x: ARENA_W - (w.x + w.w), y: ARENA_H - (w.y + w.h), w: w.w, h: w.h, chamfer: w.chamfer });
+      }
     }
 
     function createTeamRacks(team) {
       const base = [
-        { id: 'wh1',  x: 5820, y: 2880, w: 300, h: 120, facing: Math.PI/2 },
-        { id: 'wh2',  x: 6990, y: 2880, w: 300, h: 120, facing: Math.PI/2 },
-        { id: 'wh3',  x: 6800, y: 17,   w: 300, h: 120, facing: -Math.PI/2 },
-        { id: 'dz1',  x: 7600, y: 17,   w: 300, h: 120, facing: -Math.PI/2 },
-        { id: 'dz2',  x: 7980, y: 1550, w: 120, h: 300, facing: 0 },
-        { id: 'veto', x: 6030, y: 17,   w: 300, h: 120, facing: -Math.PI/2 }
+        { id: 'wh1',  x: 5640, y: 2325, w: 280, h: 110, facing: Math.PI/2 },
+        { id: 'wh2',  x: 7100, y: 2325, w: 280, h: 110, facing: Math.PI/2 },
+        { id: 'dz2',  x: 7100, y: 1525, w: 280, h: 110, facing: Math.PI/2 },
+        { id: 'veto', x: 5975, y: 120,  w: 110, h: 280, facing: 0 },
+        { id: 'wh3',  x: 6675, y: 120,  w: 110, h: 280, facing: 0 },
+        { id: 'dz1',  x: 7385, y: 120,  w: 110, h: 280, facing: 0 }
       ];
       if (team === 'blue') return base;
       return base.map(r => {
@@ -488,31 +522,33 @@
     const solidColliders = [...allWalls, ...allRacks];
 
     const blueNodes = {
-      start:    { x: 7888, y: 2767, next: ['c_start'] },
-      c_start:  { x: 7888, y: 2165, next: ['start', 'c_wh2'] },
-      c_wh2:    { x: 7140, y: 2165, next: ['c_start', 'wh2', 'c_juncB'] },
-      wh2:      { x: 7140, y: 2560, next: ['c_wh2'] },
-      c_juncB:  { x: 6560, y: 2165, next: ['c_wh2', 'c_wh1', 'c_dz2'] },
-      c_wh1:    { x: 5970, y: 2165, next: ['c_juncB', 'wh1', 'c_obs1'] },
-      wh1:      { x: 5970, y: 2560, next: ['c_wh1'] },
-      c_obs1:   { x: 5250, y: 2165, next: ['c_wh1', 'c_westB'] },
-      c_westB:  { x: 4850, y: 2165, next: ['c_obs1', 'c_netIn'] },
-      c_netIn:  { x: 4850, y: 1508, next: ['c_westB', 'c_westT', 'netral'] },
-      netral:   { x: 4410, y: 1508, next: ['c_netIn'] },
-      c_westT:  { x: 4850, y: 850,  next: ['c_netIn', 'c_fin', 'c_dobs'] },
-      c_fin:    { x: 4370, y: 850,  next: ['c_westT', 'finish'] },
-      finish:   { x: 4370, y: 310,  next: ['c_fin'] },
-      c_dobs:   { x: 5210, y: 850,  next: ['c_westT', 'dropobs', 'c_veto'] },
-      dropobs:  { x: 5210, y: 440,  next: ['c_dobs'] },
-      c_veto:   { x: 6180, y: 850,  next: ['c_dobs', 'veto', 'c_juncT'] },
-      veto:     { x: 6180, y: 400,  next: ['c_veto'] },
-      c_juncT:  { x: 6560, y: 850,  next: ['c_veto', 'c_wh3', 'c_dz2'] },
-      c_dz2:    { x: 6560, y: 1700, next: ['c_juncB', 'c_juncT', 'dz2'] },
-      dz2:      { x: 7700, y: 1700, next: ['c_dz2'] },
-      c_wh3:    { x: 6950, y: 850,  next: ['c_juncT', 'wh3', 'c_dz1'] },
-      wh3:      { x: 6950, y: 400,  next: ['c_wh3'] },
-      c_dz1:    { x: 7750, y: 850,  next: ['c_wh3', 'dz1'] },
-      dz1:      { x: 7750, y: 400,  next: ['c_dz1'] }
+      start:    { x: 7910, y: 2800, next: ['c_startR'] },
+      c_startR: { x: 7910, y: 1245, next: ['start', 'c_midE'] },
+      c_midE:   { x: 6490, y: 1245, next: ['c_startR', 'c_dz2In', 'c_topMid'] },
+      c_dz2In:  { x: 6490, y: 2040, next: ['c_midE', 'dz2', 'c_wh2In'] },
+      dz2:      { x: 7240, y: 1980, next: ['c_dz2In'] },
+      c_wh2In:  { x: 6490, y: 2800, next: ['c_dz2In', 'wh2', 'c_wh1In'] },
+      wh2:      { x: 7240, y: 2700, next: ['c_wh2In'] },
+      c_wh1In:  { x: 6380, y: 2800, next: ['c_wh2In', 'wh1', 'c_botW'] },
+      wh1:      { x: 5780, y: 2700, next: ['c_wh1In'] },
+      c_botW:   { x: 5020, y: 2800, next: ['c_wh1In', 'c_netEnt', 'c_westM'] },
+      c_netEnt: { x: 4480, y: 2800, next: ['c_botW', 'c_netMid'] },
+      c_netMid: { x: 4520, y: 1920, next: ['c_netEnt', 'netral'] },
+      netral:   { x: 4420, y: 1520, next: ['c_netMid'] },
+      c_westM:  { x: 5000, y: 1535, next: ['c_botW', 'c_topMid', 'c_topW'] },
+      c_topMid: { x: 5620, y: 1245, next: ['c_midE', 'c_westM', 'c_corTop'] },
+      c_topW:   { x: 5000, y: 840,  next: ['c_westM', 'c_fin', 'dropobs'] },
+      c_fin:    { x: 4280, y: 840,  next: ['c_topW', 'finish'] },
+      finish:   { x: 4280, y: 240,  next: ['c_fin'] },
+      dropobs:  { x: 5000, y: 280,  next: ['c_topW', 'dropobs_t'] },
+      dropobs_t:{ x: 5450, y: 280,  next: ['dropobs'] },
+      c_corTop: { x: 5620, y: 745,  next: ['c_topMid', 'c_veto'] },
+      c_veto:   { x: 6330, y: 745,  next: ['c_corTop', 'veto', 'c_wh3'] },
+      veto:     { x: 6330, y: 260,  next: ['c_veto'] },
+      c_wh3:    { x: 7030, y: 745,  next: ['c_veto', 'wh3', 'c_dz1'] },
+      wh3:      { x: 7030, y: 260,  next: ['c_wh3'] },
+      c_dz1:    { x: 7750, y: 745,  next: ['c_wh3', 'dz1'] },
+      dz1:      { x: 7750, y: 260,  next: ['c_dz1'] }
     };
     const redNodes = {};
     for (const [k, v] of Object.entries(blueNodes)) {
@@ -557,7 +593,7 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     wrap.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0xdbeafe, 0.68));
+    scene.add(new THREE.AmbientLight(0xdbeafe, 0.72));
     const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
     dirLight.position.set(2.5, 6.5, 3.5);
     dirLight.castShadow = true;
@@ -581,7 +617,7 @@
     });
     renderer.domElement.addEventListener('wheel', (e) => {
       e.preventDefault();
-      camDist = Math.max(1.5, Math.min(12, camDist + e.deltaY * 0.004));
+      camDist = Math.max(1.2, Math.min(12, camDist + e.deltaY * 0.004));
     }, { passive: false });
 
     function setCameraMode(mode) {
@@ -590,7 +626,7 @@
       if (mode === 'broadcast') { camYaw = 0; camPitch = 0.72; camDist = 6.8; }
       if (mode === 'iso') { camYaw = 0.55; camPitch = 0.68; camDist = 7.4; }
       if (mode === 'top') { camYaw = 0; camPitch = 1.50; camDist = 7.2; }
-      if (mode === 'blue' || mode === 'red') { camPitch = 0.55; camDist = 2.5; }
+      if (mode === 'blue' || mode === 'red') { camPitch = 0.45; camDist = 1.8; }
     }
     document.querySelectorAll('[data-cam]').forEach(b => { b.onclick = () => setCameraMode(b.dataset.cam); });
 
@@ -605,7 +641,7 @@
       g.fillStyle = bgHex; g.globalAlpha = 0.34; g.fillRect(0, 0, 256, 256);
       g.globalAlpha = 0.9; g.strokeStyle = bgHex; g.lineWidth = 8; g.strokeRect(4, 4, 248, 248);
       g.save(); g.translate(128, 128); if (rotated) g.rotate(Math.PI);
-      g.fillStyle = '#ffffff'; g.font = 'bold 28px Segoe UI, sans-serif';
+      g.fillStyle = '#ffffff'; g.font = 'bold 26px Segoe UI, sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, 0, 0); g.restore();
       return new THREE.CanvasTexture(c);
     }
@@ -645,7 +681,7 @@
       const cx = to3X(w.x + w.w / 2), cz = to3Z(w.y + w.h / 2);
       if (w.isPillar) {
         addWallBox(cx, cz, w.w * M, w.h * M, pillarMat, 0.12, false);
-        addWallBox(cx, cz, 0.14, 0.14, new THREE.MeshStandardMaterial({ color: 0xfacc15 }), 0.24, false);
+        addWallBox(cx, cz, 0.12, 0.14, new THREE.MeshStandardMaterial({ color: 0x2563eb }), 0.24, false);
       } else if (w.chamfer) {
         const shape = new THREE.Shape();
         const hw = (w.w * M) / 2, hd = (w.h * M) / 2, ch = w.chamfer * M;
@@ -671,103 +707,149 @@
       m.rotation.x = -Math.PI / 2; m.position.set(to3X(x + w / 2), 0.004, to3Z(y + h / 2));
       arenaGroup.add(m);
     };
-    addZoneFloor(neutralZone.x, neutralZone.y, neutralZone.w, neutralZone.h, '#facc15', 'ZONA NETRAL');
+    addZoneFloor(blueNeutral.x, blueNeutral.y, blueNeutral.w, blueNeutral.h, '#facc15', 'ZONA NETRAL', false);
+    addZoneFloor(redNeutral.x,  redNeutral.y,  redNeutral.w,  redNeutral.h,  '#facc15', 'ZONA NETRAL', true);
     for (const z of blueZonesBase) {
       addZoneFloor(z.x, z.y, z.w, z.h, z.hex, z.label, false);
       const mz = mirrorRect(z); addZoneFloor(mz.x, mz.y, mz.w, mz.h, z.hex, z.label, true);
     }
 
     const dropFrameMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 });
-    [ { x: 5210, y: 240 }, mirrorPt(5210, 240) ].forEach(pt => addWallBox(to3X(pt.x), to3Z(pt.y), 0.14, 0.12, dropFrameMat, 0.028, false));
+    [ { x: 5760, y: 140 }, { x: 5760, y: 360 }, mirrorPt(5760, 140), mirrorPt(5760, 360) ].forEach(pt =>
+      addWallBox(to3X(pt.x), to3Z(pt.y), 0.12, 0.12, dropFrameMat, 0.025, false)
+    );
 
     const bumpMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.6 });
     for (const sb of speedBumps) {
-      for (let sy = sb.y + 40; sy < sb.y + sb.h; sy += 85) {
-        addWallBox(to3X(sb.x + sb.w / 2), to3Z(sy), sb.w * M, 0.018, bumpMat, 0.014, false);
+      for (let sy = sb.y + 15; sy < sb.y + sb.h; sy += 28) {
+        addWallBox(to3X(sb.x + sb.w / 2), to3Z(sy), sb.w * M, 0.012, bumpMat, 0.012, false);
       }
     }
 
     const rackPostMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4 });
     const rackShelfMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5 });
-    const palletMat = new THREE.MeshStandardMaterial({ color: 0xd6b588, roughness: 0.8 });
     function build3DRack(r) {
       const g = new THREE.Group();
       const rw = r.w * M, rd = r.h * M, rh = 0.30;
       g.position.set(to3X(r.x + r.w / 2), 0, to3Z(r.y + r.h / 2));
-      [[-rw/2+0.015,-rd/2+0.015],[rw/2-0.015,-rd/2+0.015],[-rw/2+0.015,rd/2-0.015],[rw/2-0.015,rd/2-0.015]].forEach(([px,pz]) => {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.026, rh, 0.026), rackPostMat);
+      g.rotation.y = -r.facing + Math.PI / 2;
+
+      const w = r.facing === 0 || Math.abs(r.facing - Math.PI) < 0.1 ? rd : rw;
+      const d = r.facing === 0 || Math.abs(r.facing - Math.PI) < 0.1 ? rw : rd;
+
+      [[-w/2+0.015,-d/2+0.015],[w/2-0.015,-d/2+0.015],[-w/2+0.015,d/2-0.015],[w/2-0.015,d/2-0.015]].forEach(([px,pz]) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.025, rh, 0.025), rackPostMat);
         post.position.set(px, rh/2, pz); post.castShadow = true; g.add(post);
       });
-      [0.02, 0.13, 0.24].forEach(sy => {
-        const shelf = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.014, rd), rackShelfMat);
-        shelf.position.set(0, sy, 0); shelf.castShadow = true; shelf.receiveShadow = true; g.add(shelf);
-        const pal = new THREE.Mesh(new THREE.BoxGeometry(Math.min(rw-0.04, 0.16), 0.016, Math.min(rd-0.02, 0.12)), palletMat);
-        pal.position.set(0, sy + 0.015, 0); pal.castShadow = true; g.add(pal);
+      const backPanel = new THREE.Mesh(new THREE.BoxGeometry(w - 0.03, 0.18, 0.012), rackShelfMat);
+      backPanel.position.set(0, 0.15, -d/2 + 0.018); backPanel.castShadow = true; g.add(backPanel);
+
+      [0.13, 0.25].forEach(sy => {
+        const frontBar = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, 0.016, 0.014), rackShelfMat);
+        frontBar.position.set(0, sy, d/2 - 0.015); g.add(frontBar);
+        const backBar = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, 0.016, 0.014), rackShelfMat);
+        backBar.position.set(0, sy, -d/2 + 0.015); g.add(backBar);
+        const leftBar = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.016, d - 0.02), rackShelfMat);
+        leftBar.position.set(-w/2 + 0.015, sy, 0); g.add(leftBar);
+        const rightBar = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.016, d - 0.02), rackShelfMat);
+        rightBar.position.set(w/2 - 0.015, sy, 0); g.add(rightBar);
       });
       arenaGroup.add(g);
     }
     allRacks.forEach(build3DRack);
 
-    // ===== ROBOT 3D DENGAN ENGSEL CAPIT (BISA MENUNDUK KE BAWAH!) =====
+    // ===== ROBOT PROPORSIONAL (~28 x 24 cm agar lega di lorong 45 cm!) + FORKLIFT + CAPIT =====
     function createRobotMesh(team) {
       const isBlue = team === 'blue';
       const root = new THREE.Group();
       const chassisGroup = new THREE.Group();
       root.add(chassisGroup);
 
-      const body = new THREE.Mesh(
-        new THREE.BoxGeometry(0.28, 0.08, 0.23),
-        new THREE.MeshStandardMaterial({ color: isBlue ? 0x2563eb : 0xdc2626, roughness: 0.35, metalness: 0.25 })
-      );
-      body.position.y = 0.065; body.castShadow = true; chassisGroup.add(body);
+      const basePlate = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.012, 0.20),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.35 }));
+      basePlate.position.y = 0.036; basePlate.castShadow = true; chassisGroup.add(basePlate);
 
-      const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.025, 0.25), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 }));
-      bumper.position.y = 0.032; chassisGroup.add(bumper);
+      const coverBody = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.055, 0.16),
+        new THREE.MeshStandardMaterial({ color: isBlue ? 0x2563eb : 0xdc2626, roughness: 0.35, metalness: 0.2 }));
+      coverBody.position.set(-0.02, 0.07, 0); coverBody.castShadow = true; chassisGroup.add(coverBody);
 
-      const lcd = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.01, 0.06), new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x047857, emissiveIntensity: 0.8 }));
-      lcd.position.set(-0.02, 0.11, 0); chassisGroup.add(lcd);
+      const lipo = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.028, 0.09),
+        new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.4 }));
+      lipo.position.set(-0.085, 0.11, 0); chassisGroup.add(lipo);
+
+      const lcd = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.012, 0.04),
+        new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x047857, emissiveIntensity: 0.9 }));
+      lcd.position.set(0.01, 0.102, 0); chassisGroup.add(lcd);
 
       const wheels = [];
-      const wMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
-      const rMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3 });
-      [[0.10,-0.13],[0.10,0.13],[-0.10,-0.13],[-0.10,0.13]].forEach(([wx, wz]) => {
-        const wg = new THREE.Group(); wg.position.set(wx, 0.038, wz);
-        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.036, 16), wMat);
-        cyl.rotation.x = Math.PI / 2; cyl.castShadow = true; wg.add(cyl);
-        wg.add(new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.012, 0.04), rMat));
+      const hubMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
+      const rollerMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3, metalness: 0.2 });
+      [[0.085,-0.11],[0.085,0.11],[-0.085,-0.11],[-0.085,0.11]].forEach(([wx, wz], wi) => {
+        const wg = new THREE.Group(); wg.position.set(wx, 0.034, wz);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.028, 16), hubMat);
+        hub.rotation.x = Math.PI / 2; hub.castShadow = true; wg.add(hub);
+        for (let k = 0; k < 8; k++) {
+          const ang = (k / 8) * Math.PI * 2;
+          const rol = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.030, 8), rollerMat);
+          rol.position.set(Math.cos(ang) * 0.030, Math.sin(ang) * 0.030, 0);
+          rol.rotation.x = Math.PI / 2;
+          rol.rotation.y = (wi === 0 || wi === 3) ? 0.65 : -0.65;
+          wg.add(rol);
+        }
         chassisGroup.add(wg); wheels.push(wg);
       });
 
-      const mastMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.6, roughness: 0.3 });
-      [-0.045, 0.045].forEach(mz => {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.34, 0.02), mastMat);
-        rail.position.set(0.145, 0.19, mz); rail.castShadow = true; chassisGroup.add(rail);
+      const mastMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.7, roughness: 0.25 });
+      [-0.044, 0.044].forEach(mz => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.36, 0.015), mastMat);
+        rail.position.set(0.115, 0.215, mz); rail.castShadow = true; chassisGroup.add(rail);
       });
+      const leadscrew = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.35, 10),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 }));
+      leadscrew.position.set(0.115, 0.21, 0); chassisGroup.add(leadscrew);
 
-      const carriage = new THREE.Group(); carriage.position.set(0.16, 0.04, 0);
-      const forkMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35 });
+      const liftMotor = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.05, 12),
+        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5 }));
+      liftMotor.position.set(0.095, 0.39, 0); liftMotor.rotation.z = Math.PI / 2; chassisGroup.add(liftMotor);
+
+      const carriage = new THREE.Group(); carriage.position.set(0.125, 0.012, 0);
+      const forkMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35, metalness: 0.3 });
+      const clawMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.4 });
       const servoMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, roughness: 0.3, metalness: 0.4 });
 
-      carriage.add(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.03, 0.14), forkMat));
+      const backPlate = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.06, 0.12), clawMat);
+      backPlate.position.set(0.005, 0.03, 0); carriage.add(backPlate);
 
-      // Pivot pergelangan capit (berputar ke bawah saat △ ditekan!)
+      const tineL = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.006, 0.016), forkMat);
+      tineL.position.set(0.065, 0.003, -0.04); tineL.castShadow = true;
+      const tineR = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.006, 0.016), forkMat);
+      tineR.position.set(0.065, 0.003, 0.04); tineR.castShadow = true;
+      carriage.add(tineL, tineR);
+
       const gripperPivot = new THREE.Group();
-      gripperPivot.position.set(0.015, 0, 0);
-      const servoJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 12), servoMat);
-      servoJoint.rotation.x = Math.PI / 2;
-      gripperPivot.add(servoJoint);
+      gripperPivot.position.set(0.018, 0.055, 0);
+      gripperPivot.add(new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.024, 0.04), servoMat));
 
-      const leftFork = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.016, 0.022), forkMat);
-      leftFork.position.set(0.06, -0.006, -0.055);
-      const rightFork = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.016, 0.022), forkMat);
-      rightFork.position.set(0.06, -0.006, 0.055);
-      gripperPivot.add(leftFork, rightFork);
+      const clawArmL = new THREE.Group(); clawArmL.position.set(0.008, 0, -0.042);
+      const armLMesh = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.013, 0.013), clawMat);
+      armLMesh.position.set(0.047, 0, 0);
+      const padL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.017, 0.007), forkMat);
+      padL.position.set(0.085, 0, 0.007);
+      clawArmL.add(armLMesh, padL);
 
+      const clawArmR = new THREE.Group(); clawArmR.position.set(0.008, 0, 0.042);
+      const armRMesh = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.013, 0.013), clawMat);
+      armRMesh.position.set(0.047, 0, 0);
+      const padR = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.017, 0.007), forkMat);
+      padR.position.set(0.085, 0, -0.007);
+      clawArmR.add(armRMesh, padR);
+
+      gripperPivot.add(clawArmL, clawArmR);
       carriage.add(gripperPivot);
       chassisGroup.add(carriage);
 
       scene.add(root);
-      return { root, chassisGroup, wheels, carriage, gripperPivot, leftFork, rightFork };
+      return { root, chassisGroup, wheels, carriage, gripperPivot, clawArmL, clawArmR };
     }
 
     let state = {
@@ -782,16 +864,37 @@
 
     function create3DObjectMesh(o) {
       const g = new THREE.Group();
+      let cargoYOffset = 0;
+
+      if (o.hasPallet) {
+        const palMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.65 });
+        const palDark = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.7 });
+        const topDeck = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.005, 0.165), palMat);
+        topDeck.position.y = 0.0175; topDeck.castShadow = true; topDeck.receiveShadow = true; g.add(topDeck);
+        [-0.072, 0, 0.072].forEach(pz => {
+          const runner = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.013, 0.014), palDark);
+          runner.position.set(0, 0.0085, pz); g.add(runner);
+        });
+        const botDeck = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.003, 0.165), palDark);
+        botDeck.position.y = 0.0015; g.add(botDeck);
+        cargoYOffset = 0.020;
+      }
+
       const mat = new THREE.MeshStandardMaterial({ color: o.hex, roughness: 0.4 });
       let body;
-      if (o.shape === 'balok') body = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.05, 0.07), mat);
-      else if (o.shape === 'tabung') body = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 16), mat);
+      if (o.shape === 'balok') body = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.115), mat);
+      else if (o.shape === 'tabung') body = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.05, 16), mat);
       else if (o.shape === 'obs') body = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), mat);
       else body = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 0.055), mat);
-      body.position.y = o.shape === 'obs' ? 0.04 : 0.028; body.castShadow = true; g.add(body);
-      const marker = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.025, 0.025), new THREE.MeshStandardMaterial({ color: 0xffffff }));
-      marker.position.set(o.shape === 'balok' ? 0.058 : 0.03, body.position.y, 0);
-      g.add(marker); scene.add(g); objMeshes.set(o.id, g);
+
+      const hHalf = o.shape === 'obs' ? 0.04 : 0.026;
+      body.position.y = cargoYOffset + hHalf; body.castShadow = true; g.add(body);
+
+      const marker = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.024, 0.024), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+      marker.position.set((o.shape === 'balok' ? 0.036 : 0.029), body.position.y, 0);
+      g.add(marker);
+
+      scene.add(g); objMeshes.set(o.id, g);
     }
 
     function addLog(msg, type = 'normal') {
@@ -806,14 +909,13 @@
 
     function makeRobot(team) {
       const isBlue = team === 'blue';
-      const st = isBlue ? { x: 7888, y: 2767 } : mirrorPt(7888, 2767);
+      const st = isBlue ? { x: 7910, y: 2800 } : mirrorPt(7910, 2800);
       return {
         team, x: st.x, y: st.y, startX: st.x, startY: st.y,
         angle: isBlue ? -Math.PI / 2 : Math.PI / 2,
         startAngle: isBlue ? -Math.PI / 2 : Math.PI / 2,
-        radius: 165, vx: 0, vy: 0, omega: 0, wheelSpin: [0, 0, 0, 0],
-        lifterLevel: 1, lifterAnim: 1,
-        clawDown: false, clawAnim: 0, // <-- STATUS CAPIT HADAP BAWAH (△)
+        radius: 125, vx: 0, vy: 0, omega: 0, wheelSpin: [0, 0, 0, 0],
+        lifterLevel: 1, lifterAnim: 1, clawDown: false, clawAnim: 0, gripAnim: 0,
         held: [], score: 0, retries: 0,
         finished: false, finishTime: null, vcDone: 0, pengDone: 0, obsDone: 0, priDone: 0,
         bumpCooldown: 0, wobble: 0,
@@ -828,42 +930,42 @@
       const addTeam = (team) => {
         const m = (x, y) => team === 'blue' ? { x, y } : mirrorPt(x, y);
         const vcList = [
-          { shape: 'balok',  wh: 'wh1', x: 5970, y: 2920, tier: 1, hex: 0xa855f7, name: 'Balok (WH1)',   node: 'wh1', dz: 'dz2' },
-          { shape: 'kubus',  wh: 'wh2', x: 7140, y: 2920, tier: 1, hex: 0x10b981, name: 'Kubus (WH2)',   node: 'wh2', dz: 'dz2' },
-          { shape: 'tabung', wh: 'wh3', x: 6950, y: 80,   tier: 1, hex: 0xdc2626, name: 'Tabung (WH3)',  node: 'wh3', dz: 'dz1' },
-          { shape: 'kubus',  wh: 'wh1', x: 5880, y: 2920, tier: 2, hex: 0x10b981, name: 'Kubus 2 (WH1)', node: 'wh1', dz: 'dz2' },
-          { shape: 'balok',  wh: 'wh2', x: 7050, y: 2920, tier: 2, hex: 0xa855f7, name: 'Balok 2 (WH2)', node: 'wh2', dz: 'dz1' },
-          { shape: 'tabung', wh: 'wh3', x: 6860, y: 80,   tier: 3, hex: 0xdc2626, name: 'Tabung 2 (WH3)',node: 'wh3', dz: 'dz1' }
+          { shape: 'kubus',  wh: 'wh1', x: 5780, y: 2380, tier: 1, hex: 0x10b981, name: 'Kubus Hijau (WH1)', node: 'wh1', dz: 'dz2' },
+          { shape: 'balok',  wh: 'wh2', x: 7240, y: 2380, tier: 1, hex: 0xa855f7, name: 'Balok Ungu (WH2)',  node: 'wh2', dz: 'dz2' },
+          { shape: 'tabung', wh: 'wh3', x: 6730, y: 260,  tier: 1, hex: 0xdc2626, name: 'Tabung Merah (WH3)',node: 'wh3', dz: 'dz1' },
+          { shape: 'kubus',  wh: 'wh1', x: 5780, y: 2380, tier: 2, hex: 0x10b981, name: 'Kubus 2 (WH1)',     node: 'wh1', dz: 'dz2' },
+          { shape: 'balok',  wh: 'wh2', x: 7240, y: 2380, tier: 2, hex: 0xa855f7, name: 'Balok 2 (WH2)',     node: 'wh2', dz: 'dz1' },
+          { shape: 'tabung', wh: 'wh3', x: 6730, y: 260,  tier: 3, hex: 0xdc2626, name: 'Tabung 2 (WH3)',    node: 'wh3', dz: 'dz1' }
         ];
         for (let i = 0; i < cfg.vc; i++) {
           const s = vcList[i], p = m(s.x, s.y);
-          objs.push({ id: `${team}_vc_${oid++}`, team, kind: 'variant', shape: s.shape, wh: s.wh, name: s.name, node: s.node, targetDz: s.dz, x: p.x, y: p.y, initX: p.x, initY: p.y, tier: s.tier, initTier: s.tier, hex: s.hex, pickedOnce: false, placed: false, forfeited: false, holder: null, pushedDist: 0, pushWarned: false });
+          objs.push({ id: `${team}_vc_${oid++}`, team, kind: 'variant', shape: s.shape, wh: s.wh, name: s.name, node: s.node, targetDz: s.dz, hasPallet: true, x: p.x, y: p.y, initX: p.x, initY: p.y, tier: s.tier, initTier: s.tier, hex: s.hex, pickedOnce: false, placed: false, forfeited: false, holder: null, pushedDist: 0, pushWarned: false });
         }
         const pengList = [
-          { wh: 'wh2', x: 7140, y: 2820, name: 'Penghalang WH2', node: 'wh2' },
-          { wh: 'wh3', x: 6950, y: 170,  name: 'Penghalang WH3', node: 'wh3' }
+          { wh: 'wh2', shape: 'balok', x: 7240, y: 2540, name: 'Penghalang WH2', node: 'wh2' },
+          { wh: 'wh3', shape: 'kubus', x: 6890, y: 260,  name: 'Penghalang WH3', node: 'wh3' }
         ];
         for (let i = 0; i < cfg.peng; i++) {
           const s = pengList[i], p = m(s.x, s.y);
-          objs.push({ id: `${team}_peng_${oid++}`, team, kind: 'penghalang', shape: 'kubus', wh: s.wh, name: s.name, node: s.node, x: p.x, y: p.y, initX: p.x, initY: p.y, tier: 1, initTier: 1, hex: 0xfb923c, pickedOnce: false, placed: false, forfeited: false, holder: null, pushedDist: 0, pushWarned: false });
+          objs.push({ id: `${team}_peng_${oid++}`, team, kind: 'penghalang', shape: s.shape, wh: s.wh, name: s.name, node: s.node, hasPallet: true, x: p.x, y: p.y, initX: p.x, initY: p.y, tier: 1, initTier: 1, hex: 0x4b5563, pickedOnce: false, placed: false, forfeited: false, holder: null, pushedDist: 0, pushWarned: false });
         }
         const obsList = [
-          { x: 5340, y: 2290, name: 'Obstacle WH1', node: 'c_obs1' },
-          { x: 6690, y: 2290, name: 'Obstacle WH2', node: 'c_juncB' }
+          { x: 6380, y: 2560, name: 'Obstacle WH1', node: 'c_wh1In' },
+          { x: 6490, y: 2480, name: 'Obstacle WH2', node: 'c_wh2In' }
         ];
         for (let i = 0; i < cfg.obs; i++) {
           const s = obsList[i], p = m(s.x, s.y);
-          objs.push({ id: `${team}_obs_${oid++}`, team, kind: 'obstacle', shape: 'obs', name: s.name, node: s.node, x: p.x, y: p.y, initX: p.x, initY: p.y, tier: 1, initTier: 1, hex: 0x06b6d4, pickedOnce: false, placed: false, forfeited: false, holder: null, pushedDist: 0, pushWarned: false });
+          objs.push({ id: `${team}_obs_${oid++}`, team, kind: 'obstacle', shape: 'obs', name: s.name, node: s.node, hasPallet: false, x: p.x, y: p.y, initX: p.x, initY: p.y, tier: 1, initTier: 1, hex: 0x06b6d4, pickedOnce: false, placed: false, forfeited: false, holder: null, pushedDist: 0, pushWarned: false });
         }
       };
       addTeam('blue'); addTeam('red');
 
       for (let i = 0; i < cfg.priLow; i++) {
-        const py = i === 0 ? 1260 : 1750;
-        objs.push({ id: `pri_low_${oid++}`, team: 'neutral', kind: 'priority_low', shape: 'priority', name: `Priority Bawah #${i+1}`, node: 'netral', x: 4069, y: py, initX: 4069, initY: py, tier: 1, initTier: 1, hex: 0xfacc15, pickedOnce: false, placed: false, forfeited: false, holder: null, owner: null, pushedDist: 0, pushWarned: false });
+        const py = i === 0 ? 1270 : 1770;
+        objs.push({ id: `pri_low_${oid++}`, team: 'neutral', kind: 'priority_low', shape: 'priority', name: `Priority Bawah #${i+1}`, node: 'netral', hasPallet: true, x: 4069, y: py, initX: 4069, initY: py, tier: 1, initTier: 1, hex: 0xfacc15, pickedOnce: false, placed: false, forfeited: false, holder: null, owner: null, pushedDist: 0, pushWarned: false });
       }
       for (let i = 0; i < cfg.priHigh; i++) {
-        objs.push({ id: `pri_high_${oid++}`, team: 'neutral', kind: 'priority_high', shape: 'priority', name: 'Priority Atas', node: 'netral', x: 4069, y: 1508, initX: 4069, initY: 1508, tier: 3, initTier: 3, hex: 0xfde047, pickedOnce: false, placed: false, forfeited: false, holder: null, owner: null, pushedDist: 0, pushWarned: false });
+        objs.push({ id: `pri_high_${oid++}`, team: 'neutral', kind: 'priority_high', shape: 'priority', name: 'Priority Atas', node: 'netral', hasPallet: true, x: 4069, y: 1520, initX: 4069, initY: 1520, tier: 3, initTier: 3, hex: 0xfde047, pickedOnce: false, placed: false, forfeited: false, holder: null, owner: null, pushedDist: 0, pushWarned: false });
       }
       state.objects = objs; objs.forEach(create3DObjectMesh);
     }
@@ -881,8 +983,8 @@
       state.logs = []; initObjects();
       document.getElementById('blueTag').textContent = state.playMode === 'demo' ? '(AI Demo)' : '(Anda / PS4)';
       document.getElementById('redTag').textContent = state.playMode === 'pvp' ? '(P2 Manual)' : '(AI Bot)';
-      addLog(`Babak <b>${cfg.name}</b> dimulai. Tekan △ untuk menukikkan capit ke bawah saat ambil Obstacle!`, 'good');
-      setCommentary(`Babak ${cfg.name} siap! Untuk mengambil <b>Obstacle</b>, tekan <b>△ (Segitiga)</b> agar capit menghadap ke bawah, lalu tekan <b>✕</b>.`);
+      addLog(`Babak <b>${cfg.name}</b> dimulai. Lorong lega 45+ cm aktif!`, 'good');
+      setCommentary(`Perhatikan: lorong atas pulau sekarang lega! Robot masuk WH2 → pindah Penghalang ke T3 → ambil Balok ke Drop Zone 2.`);
     }
 
     const isMandatoryDone = (r) => r.vcDone >= PHASES[state.phase].vc && r.pengDone >= PHASES[state.phase].peng;
@@ -908,8 +1010,8 @@
 
     function handleGrabOrPlace(robot) {
       if (!state.running || state.paused || robot.finished) return;
-      const fx = robot.x + Math.cos(robot.angle) * 250;
-      const fy = robot.y + Math.sin(robot.angle) * 250;
+      const fx = robot.x + Math.cos(robot.angle) * 230;
+      const fy = robot.y + Math.sin(robot.angle) * 230;
       const myZones = state.zones[robot.team];
       const label = robot.team === 'blue' ? 'Tim Biru' : 'Tim Merah';
 
@@ -922,7 +1024,7 @@
         return;
       }
 
-      let best = null, bestD = 260;
+      let best = null, bestD = 300;
       for (const o of state.objects) {
         if (o.holder || o.placed || o.forfeited) continue;
         if (o.team !== 'neutral' && o.team !== robot.team) continue;
@@ -932,13 +1034,11 @@
       }
 
       if (best && robot.held.length < 2) {
-        // ===== ATURAN CAPIT HADAP BAWAH KHUSUS OBSTACLE (TOMBOL △) =====
         if (best.kind === 'obstacle' && !robot.clawDown) {
           playTone(190, 0.15, 'sawtooth', 0.09);
           if (robot.team === 'blue') {
             rumblePS4(120, 0.5, 0.3);
-            addLog(`⚠️ Capit masih HADAP DEPAN! Tekan <b>△ (Segitiga)</b> dulu untuk menukikkan capit ke bawah sebelum ambil ${best.name}!`, 'warn');
-            setCommentary(`Tekan <b>△ (Segitiga)</b> dulu supaya capit hadap ke bawah, baru tekan <b>✕</b> untuk angkat ${best.name}!`);
+            addLog(`⚠️ Capit masih HADAP DEPAN! Tekan <b>△ (Segitiga)</b> dulu sebelum ambil ${best.name}!`, 'warn');
           }
           return;
         }
@@ -946,12 +1046,10 @@
           playTone(190, 0.15, 'sawtooth', 0.09);
           if (robot.team === 'blue') {
             rumblePS4(120, 0.5, 0.3);
-            addLog(`⚠️ Capit sedang HADAP BAWAH (mode Obstacle)! Tekan <b>△ (Segitiga)</b> untuk hadapkan ke depan sebelum ambil ${best.name}!`, 'warn');
-            setCommentary(`Capit masih menghadap ke bawah! Tekan <b>△ (Segitiga)</b> agar capit menghadap depan untuk mengambil ${best.name}.`);
+            addLog(`⚠️ Capit sedang HADAP BAWAH! Tekan <b>△ (Segitiga)</b> untuk hadapkan ke depan sebelum angkat palet ${best.name}!`, 'warn');
           }
           return;
         }
-
         if (best.kind === 'variant' && (best.wh === 'wh2' || best.wh === 'wh3')) {
           const peng = state.objects.find(p => p.team === robot.team && p.kind === 'penghalang' && p.wh === best.wh);
           if (peng && !peng.placed) {
@@ -971,7 +1069,7 @@
         }
         if (best.pushWarned) {
           best.forfeited = true;
-          addLog(`PELANGGARAN (${label}): ${best.name} tadi didorong paksa! Poin objek ini 0.`, 'bad');
+          addLog(`PELANGGARAN (${label}): ${best.name} tadi didorong paksa! Poin 0.`, 'bad');
         }
         robot.lifterLevel = best.tier;
         best.holder = robot.team; robot.held.push(best);
@@ -980,8 +1078,8 @@
         if (!best.pickedOnce && !best.forfeited) {
           best.pickedOnce = true;
           const pts = (best.kind === 'variant' || best.kind === 'obstacle') ? 10 : best.kind.startsWith('priority') ? 5 : 0;
-          if (pts > 0) { robot.score += pts; addLog(`${label}: +${pts} Mengangkat ${best.name}.`, 'good'); }
-          else addLog(`${label}: Mengangkat ${best.name} untuk dipindah ke slot rak kosong.`, 'normal');
+          if (pts > 0) { robot.score += pts; addLog(`${label}: +${pts} Mengangkat palet ${best.name}.`, 'good'); }
+          else addLog(`${label}: Mengangkat palet ${best.name} untuk dipindah ke rak kosong.`, 'normal');
         }
       } else if (robot.held.length > 0) {
         placeObject(robot, fx, fy);
@@ -1008,11 +1106,11 @@
           const pts = deg <= 30 ? 10 : 5;
           robot.score += pts; robot.vcDone++; obj.placed = true;
           const m = robot.team === 'blue' ? (x,y)=>({x,y}) : mirrorPt;
-          const slotPos = dz.type === 'dz1' ? m(7750, 75) : m(8040, 1700);
+          const slotPos = dz.type === 'dz1' ? m(7440, 260) : m(7240, 1580);
           obj.x = slotPos.x; obj.y = slotPos.y; obj.tier = ((robot.vcDone - 1) % 3) + 1;
           playTone(760, 0.14, 'sine', 0.09);
-          addLog(`${label}: +${pts} Menempatkan ${obj.name} di ${dz.label} (Kemiringan ${deg.toFixed(0)}°).`, 'good');
-          setCommentary(`${label} menempatkan ${obj.name} di ${dz.label} (+${pts} poin)!`);
+          addLog(`${label}: +${pts} Menaruh palet ${obj.name} di ${dz.label} Tingk.${obj.tier} (Miring ${deg.toFixed(0)}°).`, 'good');
+          setCommentary(`${label} menaruh ${obj.name} beserta palet putihnya di ${dz.label} (+${pts} poin)!`);
         }
       } else if (obj.kind === 'penghalang') {
         const wh = myZones.find(z => z.type === obj.wh && pointInRect(obj.x, obj.y, z));
@@ -1021,11 +1119,11 @@
           const pts = deg <= 30 ? 10 : 5;
           robot.score += pts; robot.pengDone++; obj.placed = true;
           const m = robot.team === 'blue' ? (x,y)=>({x,y}) : mirrorPt;
-          const slot = obj.wh === 'wh2' ? m(7060, 2940) : m(6880, 75);
-          obj.x = slot.x; obj.y = slot.y; obj.tier = 2;
+          const slot = obj.wh === 'wh2' ? m(7240, 2380) : m(6730, 260);
+          obj.x = slot.x; obj.y = slot.y; obj.tier = 3;
           playTone(680, 0.12, 'sine', 0.08);
-          addLog(`${label}: +${pts} Memindahkan ${obj.name} ke slot rak kosong.`, 'good');
-          setCommentary(`${label} menggeser ${obj.name} ke slot rak kosong agar Variant Cargo di ${obj.wh.toUpperCase()} sah diambil!`);
+          addLog(`${label}: +${pts} Memindah palet ${obj.name} ke rak kosong Tingkat 3.`, 'good');
+          setCommentary(`${label} menaikkan ${obj.name} ke rak kosong tingkat 3 agar Variant Cargo utama terbuka!`);
         }
       } else if (obj.kind === 'obstacle') {
         const dobs = myZones.find(z => z.type === 'dropobs' && pointInRect(obj.x, obj.y, z));
@@ -1034,10 +1132,10 @@
           const pts = deg <= 30 ? 10 : 0;
           robot.score += pts; robot.obsDone++; obj.placed = true;
           const m = robot.team === 'blue' ? (x,y)=>({x,y}) : mirrorPt;
-          const slot = m(5210 + (robot.obsDone - 1) * 110, 240);
+          const slot = m(5760, robot.obsDone === 1 ? 140 : 360);
           obj.x = slot.x; obj.y = slot.y; obj.tier = 1;
           playTone(pts ? 740 : 180, 0.14, 'sine', 0.08);
-          addLog(`${label}: +${pts} Menaruh ${obj.name} di Drop Obstacle (capit hadap bawah).`, pts ? 'good' : 'bad');
+          addLog(`${label}: +${pts} Menaruh ${obj.name} di Drop Obstacle.`, pts ? 'good' : 'bad');
         }
       } else if (obj.kind.startsWith('priority')) {
         const veto = myZones.find(z => z.type === 'veto' && pointInRect(obj.x, obj.y, z));
@@ -1046,10 +1144,10 @@
           const pts = obj.kind === 'priority_high' ? (deg <= 30 ? 15 : 8) : (deg <= 30 ? 10 : 5);
           robot.score += pts; robot.priDone++; obj.placed = true;
           const m = robot.team === 'blue' ? (x,y)=>({x,y}) : mirrorPt;
-          const slot = m(6180, 75);
+          const slot = m(6030, 260);
           obj.x = slot.x; obj.y = slot.y; obj.tier = obj.kind === 'priority_high' ? 3 : 1;
           playTone(880, 0.18, 'triangle', 0.1);
-          addLog(`${label}: +${pts} Mengamankan ${obj.name} di Zona Veto!`, 'good');
+          addLog(`${label}: +${pts} Mengamankan palet ${obj.name} di Zona Veto!`, 'good');
           setCommentary(`🔥 ${label} mengamankan ${obj.name} di Zona Veto!`);
         }
       }
@@ -1093,17 +1191,19 @@
       addLog(`PERTANDINGAN SELESAI (${reason}) -> ${win}`, 'good');
     }
 
-    // ===== AI CONTROLLER (OTOMATIS HADAP BAWAH SAAT AMBIL OBSTACLE!) =====
+    // ===== AI CONTROLLER =====
     function chooseNextTask(robot) {
       const cfg = PHASES[state.phase], t = robot.team;
       if (robot.held.length > 0) {
         const o = robot.held[0];
-        if (o.kind === 'penghalang') return { action: 'place', node: o.wh, obj: o, tier: 2, needDown: false, label: `Menaruh ${o.name} ke rak kosong` };
-        if (o.kind === 'variant')    return { action: 'place', node: o.targetDz, obj: o, tier: ((robot.vcDone) % 3) + 1, needDown: false, label: `Mengantar ${o.name} ke ${o.targetDz.toUpperCase()}` };
-        if (o.kind === 'obstacle')   return { action: 'place', node: 'dropobs', obj: o, tier: 1, needDown: true, label: `Menaruh ${o.name} ke Drop Obstacle` };
-        if (o.kind.startsWith('priority')) return { action: 'place', node: 'veto', obj: o, tier: o.kind === 'priority_high' ? 3 : 1, needDown: false, label: `Mengamankan ${o.name} ke Zona Veto` };
+        if (o.kind === 'penghalang') return { action: 'place', node: o.wh, obj: o, tier: 3, needDown: false, label: `Angkat ${o.name} ke Rak T3` };
+        if (o.kind === 'variant')    return { action: 'place', node: o.targetDz, obj: o, tier: ((robot.vcDone) % 3) + 1, needDown: false, label: `Antar palet ${o.name} ke ${o.targetDz.toUpperCase()}` };
+        if (o.kind === 'obstacle')   return { action: 'place', node: 'dropobs_t', obj: o, tier: 1, needDown: true, label: `Taruh ${o.name} di Drop Obstacle` };
+        if (o.kind.startsWith('priority')) return { action: 'place', node: 'veto', obj: o, tier: o.kind === 'priority_high' ? 3 : 1, needDown: false, label: `Amankan ${o.name} ke Zona Veto` };
       }
-      let target = state.objects.find(o => o.team === t && o.kind === 'variant' && o.wh === 'wh1' && !o.placed && !o.holder);
+      let target = state.objects.find(o => o.team === t && o.kind === 'penghalang' && o.wh === 'wh2' && !o.placed && !o.holder);
+      if (!target) target = state.objects.find(o => o.team === t && o.kind === 'variant' && o.wh === 'wh2' && !o.placed && !o.holder);
+      if (!target) target = state.objects.find(o => o.team === t && o.kind === 'variant' && o.wh === 'wh1' && !o.placed && !o.holder);
       if (!target) target = state.objects.find(o => o.team === t && o.kind === 'penghalang' && !o.placed && !o.holder);
       if (!target && robot.vcDone < cfg.vc) {
         target = state.objects.find(o => {
@@ -1141,17 +1241,18 @@
       if (isLast && robot.ai.task.action === 'pick' && robot.ai.task.obj) {
         const ox = robot.ai.task.obj.x, oy = robot.ai.task.obj.y;
         const a = Math.atan2(oy - wp.y, ox - wp.x);
-        const stopDist = robot.ai.task.obj.kind.startsWith('priority') ? 320 : 285;
+        const stopDist = robot.ai.task.obj.kind.startsWith('priority') ? 300 : 250;
         tx = ox - Math.cos(a) * stopDist; ty = oy - Math.sin(a) * stopDist;
       }
       const dx = tx - robot.x, dy = ty - robot.y, dist = Math.hypot(dx, dy);
-      if (dist < (isLast ? 80 : 110)) {
+      if (dist < (isLast ? 75 : 90)) {
         if (!isLast) { robot.ai.idx++; return; }
         robot.vx = 0; robot.vy = 0; robot.lifterLevel = robot.ai.task.tier;
         let targetFace = robot.angle;
         if (robot.ai.task.action === 'pick' && robot.ai.task.obj) targetFace = Math.atan2(robot.ai.task.obj.y - robot.y, robot.ai.task.obj.x - robot.x);
         else if (robot.ai.task.action === 'place') {
-          const z = state.zones[robot.team].find(zz => zz.type === robot.ai.task.node);
+          const zKey = robot.ai.task.node === 'dropobs_t' ? 'dropobs' : robot.ai.task.node;
+          const z = state.zones[robot.team].find(zz => zz.type === zKey);
           if (z) targetFace = z.targetAngle;
         }
         const err = normAngle(targetFace - robot.angle);
@@ -1179,7 +1280,7 @@
       const pill = document.getElementById('ps4Pill');
       pill.textContent = `🎮 Stik Terhubung: ${e.gamepad.id.slice(0, 24)}`;
       pill.classList.add('connected');
-      addLog(`Stik PS4 terhubung! △ untuk capit hadap bawah (Obstacle), ✕ untuk ambil/taruh.`, 'good');
+      addLog(`Stik PS4 terhubung! △ untuk capit hadap bawah (Obstacle), ✕ untuk forklift/jepit.`, 'good');
     });
     window.addEventListener('gamepaddisconnected', () => {
       ps4ConnectedFlag = false;
@@ -1240,14 +1341,14 @@
 
       if (state.playMode !== 'demo') {
         const blue = state.robots.blue;
-        if (justPressed(0)) handleGrabOrPlace(blue); // ✕ Cross -> Ambil/Taruh
-        if (justPressed(3)) toggleClawTilt(blue);    // △ Triangle -> Capit Hadap Bawah / Depan!
+        if (justPressed(0)) handleGrabOrPlace(blue);
+        if (justPressed(3)) toggleClawTilt(blue);
         if (justPressed(5)) { blue.lifterLevel = Math.min(3, blue.lifterLevel + 1); playTone(380, 0.05); }
         if (justPressed(4)) { blue.lifterLevel = Math.max(1, blue.lifterLevel - 1); playTone(300, 0.05); }
         if (justPressed(2)) triggerRetry(blue);
         if (justPressed(1)) tryFinish(blue);
       }
-      if (justPressed(11) || justPressed(17)) setCameraMode(camOrder[(camOrder.indexOf(camMode) + 1) % camOrder.length]); // R3 / Touchpad -> Kamera
+      if (justPressed(11) || justPressed(17)) setCameraMode(camOrder[(camOrder.indexOf(camMode) + 1) % camOrder.length]);
       if (justPressed(9) && state.running) state.paused = !state.paused;
       if (justPressed(8)) startMatch();
 
@@ -1296,7 +1397,7 @@
     document.getElementById('playModeSelect').onchange = startMatch;
     document.getElementById('speedSelect').onchange = () => { state.speed = Number(document.getElementById('speedSelect').value); };
 
-    // ===== KOLISI KERAS =====
+    // ===== KOLISI KERAS PROPORSIONAL (LEBAR ROBOT 24 CM) =====
     function resolveCircleCollider(px, py, pr, col) {
       let cx = Math.max(col.x, Math.min(px, col.x + col.w));
       let cy = Math.max(col.y, Math.min(py, col.y + col.h));
@@ -1322,7 +1423,7 @@
     function applySolidRobotCollisions(robot) {
       let hitSolid = false;
       const c = Math.cos(robot.angle), s = Math.sin(robot.angle);
-      const spheres = [{ off: -65, r: 145 }, { off: 45, r: 145 }, { off: 125, r: 105 }];
+      const spheres = [{ off: -45, r: 118 }, { off: 35, r: 118 }, { off: 95, r: 85 }];
       for (let iter = 0; iter < 2; iter++) {
         for (const sp of spheres) {
           const sx = robot.x + c * sp.off, sy = robot.y + s * sp.off;
@@ -1347,7 +1448,7 @@
     }
 
     function resolveRobotVsRobot(r1, r2) {
-      const dx = r2.x - r1.x, dy = r2.y - r1.y, dist = Math.hypot(dx, dy), minD = 330;
+      const dx = r2.x - r1.x, dy = r2.y - r1.y, dist = Math.hypot(dx, dy), minD = 270;
       if (dist < minD && dist > 0.001) {
         const overlap = (minD - dist) * 0.5, nx = dx / dist, ny = dy / dist;
         r1.x -= nx * overlap; r1.y -= ny * overlap; r2.x += nx * overlap; r2.y += ny * overlap;
@@ -1359,7 +1460,7 @@
       for (const o of state.objects) {
         if (o.holder || o.placed || o.tier !== 1) continue;
         if (allRacks.some(r => pointInRect(o.x, o.y, r))) continue;
-        const dx = o.x - robot.x, dy = o.y - robot.y, dist = Math.hypot(dx, dy), minD = 195;
+        const dx = o.x - robot.x, dy = o.y - robot.y, dist = Math.hypot(dx, dy), minD = 165;
         if (dist < minD && dist > 0.001) {
           const push = minD - dist, nx = dx / dist, ny = dy / dist;
           o.x += nx * push; o.y += ny * push; o.pushedDist += push;
@@ -1371,7 +1472,7 @@
           if (o.pushedDist > 140 && !o.pushWarned) {
             o.pushWarned = true; playTone(160, 0.2, 'sawtooth', 0.09);
             if (robot.team === 'blue') rumblePS4(180, 0.7, 0.5);
-            addLog(`PERINGATAN (${robot.team === 'blue' ? 'Tim Biru' : 'Tim Merah'}): Menabrak/mendorong ${o.name}! Wajib diangkat pakai △ + ✕.`, 'warn');
+            addLog(`PERINGATAN (${robot.team === 'blue' ? 'Tim Biru' : 'Tim Merah'}): Menabrak/mendorong ${o.name}! Wajib diangkat pakai garpu/capit.`, 'warn');
           }
         }
       }
@@ -1422,10 +1523,11 @@
 
       robot.lifterAnim += (robot.lifterLevel - robot.lifterAnim) * Math.min(1, dt * 10);
       robot.clawAnim   += ((robot.clawDown ? 1 : 0) - robot.clawAnim) * Math.min(1, dt * 14);
+      robot.gripAnim   += ((robot.held.length > 0 ? 1 : 0) - robot.gripAnim) * Math.min(1, dt * 15);
 
       robot.held.forEach((o, idx) => {
-        const side = robot.held.length === 1 ? 0 : (idx === 0 ? -35 : 35);
-        const reach = robot.clawDown ? 205 : 215;
+        const side = robot.held.length === 1 ? 0 : (idx === 0 ? -32 : 32);
+        const reach = robot.clawDown ? 195 : 205;
         o.x = robot.x + Math.cos(robot.angle) * reach - Math.sin(robot.angle) * side;
         o.y = robot.y + Math.sin(robot.angle) * reach + Math.cos(robot.angle) * side;
         o.tier = robot.lifterLevel;
@@ -1439,17 +1541,16 @@
         m.root.position.set(to3X(r.x), 0, to3Z(r.y));
         m.root.rotation.y = -r.angle;
         m.chassisGroup.rotation.z = r.wobble;
-        // Naik sedikit agar ujung garpu yang menukik ke bawah tidak menggores lantai
-        m.carriage.position.y = 0.04 + (r.lifterAnim - 1) * 0.11 + r.clawAnim * 0.065;
-        m.gripperPivot.rotation.z = -r.clawAnim * 1.18;
-        const open = r.held.length > 0 ? 0.045 : 0.065;
-        m.leftFork.position.z = -open; m.rightFork.position.z = open;
+        m.carriage.position.y = 0.012 + (r.lifterAnim - 1) * 0.125 + r.clawAnim * 0.06;
+        m.gripperPivot.rotation.z = -r.clawAnim * 1.15;
+        m.clawArmL.rotation.y = -r.gripAnim * 0.32;
+        m.clawArmR.rotation.y =  r.gripAnim * 0.32;
         m.wheels.forEach((wg, i) => { wg.rotation.z = -r.wheelSpin[i]; });
       }
       for (const o of state.objects) {
         const om = objMeshes.get(o.id); if (!om) continue;
-        let h = o.tier === 1 ? 0.036 : o.tier === 2 ? 0.15 : 0.26;
-        if (o.holder && state.robots[o.holder].clawDown) h += 0.025;
+        let h = o.tier === 1 ? 0.002 : o.tier === 2 ? 0.138 : 0.258;
+        if (o.holder) h += (state.robots[o.holder].clawDown ? 0.028 : 0.014);
         om.position.set(to3X(o.x), h, to3Z(o.y));
         if (o.holder) om.rotation.y = -state.robots[o.holder].angle;
       }
@@ -1463,7 +1564,6 @@
       document.getElementById('redThought').textContent = rd.finished ? `FINISH (${rd.finishTime.toFixed(1)}s)` : rd.ai.thought;
       document.getElementById('blueLifterBadge').textContent = `Lifter: T${b.lifterLevel} | Muatan: ${b.held.length}/2`;
 
-      // Update UI Status Capit (Depan vs Bawah)
       const clawHud = document.getElementById('clawHud');
       const btnTilt = document.getElementById('btnClawTilt');
       const pillTr = document.getElementById('pillTr');
@@ -1474,7 +1574,7 @@
         btnTilt.classList.add('claw-down');
         pillTr.classList.add('cyan-on');
       } else {
-        clawHud.textContent = '🦾 CAPIT: HADAP DEPAN (Rak/Cargo)';
+        clawHud.textContent = '🦾 CAPIT: HADAP DEPAN (Forklift + Jepit)';
         clawHud.classList.remove('down');
         btnTilt.textContent = '△ Capit: Depan (V)';
         btnTilt.classList.remove('claw-down');
